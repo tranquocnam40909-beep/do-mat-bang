@@ -24,12 +24,13 @@ main { max-width: 760px; margin: 0 auto; padding: 8px max(8px, env(safe-area-ins
 .the { background: var(--trang); border: 1px solid var(--vien); border-radius: 12px; padding: 8px; min-width: 0; }
 h3 { margin: 10px 0 4px; font-size: 13.5px; }
 #bando { height: 34vh; min-height: 220px; max-height: 420px; border-radius: 9px; border: 1px solid var(--vien); z-index: 0; }
-.hang { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.hang { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
 .hang input { flex: 1 1 0; min-width: 0; }
 input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--vien); border-radius: 9px; background: #fff; color: var(--chu); }
 input:focus { outline: 2px solid var(--xanh); outline-offset: 1px; }
 .nut { font: inherit; font-weight: 700; border: 0; border-radius: 9px; padding: 8px 12px; min-height: 40px; background: var(--xanh); color: #fff; cursor: pointer; white-space: nowrap; }
 .nut.phu { background: var(--xanh2); color: var(--xanh); }
+a.nut { display: inline-flex; align-items: center; text-decoration: none; }
 .nut.nho { padding: 6px 9px; font-size: 13px; }
 .nut:active { transform: translateY(1px); }
 .mo { color: var(--mo); font-size: 12.5px; }
@@ -94,7 +95,7 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
   <div id="bando"></div>
   <div class="hang"><input id="o_td" placeholder="Chạm bản đồ, hoặc dán tọa độ / link Google Maps" autocomplete="off"><button id="b_ghim" class="nut">Ghim</button></div>
   <div class="hang"><span class="nhan">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="45" autocomplete="off"><span class="dv">triệu / tháng</span></div>
-  <div class="hang"><button id="b_toi" class="nut phu nho">Vị trí của tôi</button><button id="b_lop" class="nut phu nho">Vệ tinh</button><button id="b_noc" class="nut phu nho">Ẩn nóc nhà</button></div>
+  <div class="hang"><button id="b_toi" class="nut phu nho">Vị trí của tôi</button><button id="b_lop" class="nut phu nho">Vệ tinh</button><button id="b_noc" class="nut phu nho">Ẩn nóc nhà</button><a id="b_gg" class="nut phu nho" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
   <div id="td_hien" class="mo" style="margin-top:5px"></div>
 </section>
 <section class="the" id="s_kq" hidden>

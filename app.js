@@ -272,6 +272,7 @@ async function datDiem(lat, lng, giuKhung) {
   });
   if (!giuKhung) BD.fitBounds(L.latLng(lat, lng).toBounds(2300), { animate: false });
   $('td_hien').textContent = 'Điểm ghim: ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
+  $('b_gg').href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lng.toFixed(6); $('b_gg').hidden = false;
   await chay();
 }
 function docThue() {   // trieu / thang. Go theo DONG (45000000, 45.000.000) hoac NGHIN (45000) thi tu doi ve trieu va SUA LAI o nhap cho nguoi dung thay
@@ -296,7 +297,7 @@ function docToaDo(s) {
   s = String(s || '').trim(); if (!s) return null; var m, a, b;
   if ((m = s.match(/(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([NS])[,\s]+(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([EW])/i))) { a = (+m[1] + m[2] / 60 + m[3] / 3600) * (/s/i.test(m[4]) ? -1 : 1); b = (+m[5] + m[6] / 60 + m[7] / 3600) * (/w/i.test(m[8]) ? -1 : 1); }
   else if ((m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)) || (m = s.match(/[?&](?:q|ll|query|destination|center|daddr)=(?:loc:)?(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)) || (m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)) || (m = s.match(/#(-?\d+\.\d+),(-?\d+\.\d+)/))) { a = +m[1]; b = +m[2]; }
-  else if (/^https?:/i.test(s)) return 'link';
+  else if (/https?:\/\/\S+/i.test(s)) return 'link';
   else if ((m = s.match(/(-?\d{1,3}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/))) { a = +m[1].replace(',', '.'); b = +m[2].replace(',', '.'); }
   else return null;
   if (Math.abs(a) > 90 && Math.abs(b) <= 90) { var t = a; a = b; b = t; }
@@ -347,12 +348,19 @@ function ganSuKien() {
     try { vao(await moBangMa(ma)); } catch (e) { $('loi_ma').textContent = (e && e.name === 'OperationError') ? 'Mã truy cập không đúng.' : 'Không mở được dữ liệu: ' + (e && e.message || e); }
   };
   $('ma').onkeydown = function (e) { if (e.key === 'Enter') $('mo').click(); };
-  $('b_ghim').onclick = function () {
-    var r = docToaDo($('o_td').value);
-    if (r === 'link') { $('td_hien').textContent = 'Link rút gọn không chứa tọa độ. Trong Google Maps: nhấn giữ vào điểm, chép dòng tọa độ rồi dán vào đây.'; return; }
+  $('b_ghim').onclick = async function () {
+    var s = $('o_td').value, r = docToaDo(s), HD = 'Trong Google Maps: nhấn giữ vào điểm, chép dòng tọa độ rồi dán vào đây.';
+    if (r === 'link') {   // link rut gon (maps.app.goo.gl): trinh duyet khong tu mo duoc -> nho script do-mat-bang-link mo ho va tra toa do
+      var link = (s.match(/https?:\/\/\S+/) || [''])[0]; r = null;
+      if (!DL.gm || !DL.gm.url) { $('td_hien').textContent = 'Link rút gọn không chứa tọa độ. ' + HD; return; }
+      $('td_hien').textContent = 'Đang đọc link Google Maps...';
+      try { var kq = await (await fetch(DL.gm.url + '?k=' + encodeURIComponent(DL.gm.k) + '&u=' + encodeURIComponent(link))).json(); if (kq && kq.lat) r = [kq.lat, kq.lng]; } catch (e) {}
+      if (!r) { $('td_hien').textContent = 'Chưa đọc được tọa độ từ link này. ' + HD; return; }
+    }
     if (!r) { $('td_hien').textContent = 'Chưa đọc được tọa độ. Ví dụ: 10.034512, 105.786734'; return; }
     datDiem(r[0], r[1]);
   };
+  $('o_td').addEventListener('paste', function () { setTimeout(function () { $('b_ghim').click(); }, 60); });   // dan xong tu ghim, khoi bam them
   $('o_td').onkeydown = function (e) { if (e.key === 'Enter') $('b_ghim').click(); };
   $('b_toi').onclick = function () {
     if (!navigator.geolocation) { $('td_hien').textContent = 'Máy không hỗ trợ định vị.'; return; }
