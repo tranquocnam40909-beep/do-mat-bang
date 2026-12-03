@@ -80,7 +80,6 @@ function tatCaBHX() {
 }
 
 // ---------- PHAN TICH 1 DIEM ----------
-function uoc(c, x) { return Math.exp(c[0] + c[1] * Math.log(x + 1)); }
 function hang(v, x) { var n = 0; for (var i = 0; i < v.length; i++) if (v[i] < x) n++; return v.length ? n / v.length : 0; }
 async function phanTich(lat, lng, thue) {
   var m = DL.mh, V = DL.vung, trongVung = lng >= V[0] && lng <= V[2] && lat >= V[1] && lat <= V[3];
@@ -99,55 +98,78 @@ async function phanTich(lat, lng, thue) {
     if (d0 <= 2000) { n[2]++; if (rg[i]) r[2]++; if (d0 <= 1000) { n[1]++; if (rg[i]) r[1]++; if (d0 <= 500) { n[0]++; if (rg[i]) r[0]++; } } }
     if (sm && dm <= 1000 && sm.d <= 2000) { sm.truoc++; if (d0 < dm) sm.mat++; }
   }
-  // luot bill (nam 2 = muc cua nhom shop mo duoi 24 thang, tuoi giua 16 thang)
-  var b = [uoc(m.b500.c, r[0]), uoc(m.b1000.c, r[1]), m.b2000.c[1] > 0 ? uoc(m.b2000.c, r[2]) : m.tre.bill[1]];
-  var co = B.filter(function (s) { return s.loai === 'co' && s.nd >= 28; }), g5 = giua(co.slice(0, 5).map(function (s) { return s.gtb; })) || m.tre.gtb;
-  var gtb = Math.exp(m.gtb.c[0] + m.gtb.c[1] * Math.log(n[1] + 1) + m.gtb.c[2] * Math.log(g5));
-  var dtN = b[0] * gtb / 1000, q = m.dt.q;   // trieu / ngay, nam 2
-  var gd = [['Tháng 1 - 3', m.gd.t1_3], ['Tháng 4 - 12', m.gd.t4_12], ['Năm 2 (tháng 13 - 24)', 1]].map(function (g) {
-    var t = dtN * 30 * g[1]; return { ten: g[0], bill: b[0] * g[1], dt: t, thap: t * q[1], cao: t * q[2], tl: thue > 0 ? thue / t : null };
+  // DOANH THU: lay SO THAT cua nhom shop moi cung hoan canh (BHX gan nhat cach bao xa), KHONG uoc theo noc nha nua.
+  //   03/12 do lai tren 84 shop mo trong 24 thang (ca 8 shop da ngung): noc nha khong cho biet shop moi ban nhieu hay it; shop da ngung deu o cho nha day, gan BHX khac.
+  var d1 = B.length ? B[0].d : Infinity, nh = nhomMoi(d1), f = (DL.moi && DL.moi.gd) || m.gd;
+  var gd = [['3 tháng đầu', f.t1_3], ['Tháng 4 - 12', f.t4_12], ['Từ năm 2', 1]].map(function (g) {
+    var t = nh.dt[2] * 30 * g[1], th = nh.dt[1] * 30 * g[1]; return { ten: g[0], bill: nh.bill[1] * g[1], dt: t, thap: th, tl: thue > 0 ? thue / t : null, tlThap: thue > 0 ? thue / th : null };
   });
   var lcHien = B.filter(function (s) { return s.loai === 'co' && s.d <= 3000; }); if (lcHien.length < 3) lcHien = B.filter(function (s) { return s.loai === 'co'; }).slice(0, 3);
   lcHien = lcHien.slice(0, 8);
   var smGan = B.filter(function (s) { return s.loai === 'sm' && s.d <= 3000; });
-  return { lat: lat, lng: lng, thue: thue, trongVung: trongVung, ria: ria, chinh: chinh, n: n, r: r, b: b, gtb: gtb, g5: g5, dtN: dtN, gd: gd, lc: lcHien, smGan: smGan, gan1: B[0] || null,
-           P: P, rg: rg, hang: [hang(m.pb.n500, n[0]), hang(m.pb.n1000, n[1]), hang(m.pb.n2000, n[2])], hangR: hang(m.pb.r500, r[0]), cu: uoc(m.cu500.c, r[0]) };
+  var ngung = dsNgung(); ngung.forEach(function (s) { s.d = kc(lat, lng, s.lat, s.lng); }); ngung = ngung.filter(function (s) { return s.d <= 3000; }).sort(function (a, b) { return a.d - b.d; });
+  return { lat: lat, lng: lng, thue: thue, trongVung: trongVung, ria: ria, chinh: chinh, n: n, r: r, gd: gd, nh: nh, d1: d1, lc: lcHien, smGan: smGan, ngung: ngung, gan1: B[0] || null,
+           P: P, rg: rg, hang: [hang(m.pb.n500, n[0]), hang(m.pb.n1000, n[1]), hang(m.pb.n2000, n[2])] };
 }
+// shop co toa do, co ban trong nam nhung KHONG con doanh thu thang du lieu (da ngung ban)
+function dsNgung() { return (DL.dn || []).map(function (s) { return { ma: s[0], ten: s[1], lat: s[2], lng: s[3], kt: s[4], ngung: s[5], dt: s[6], bill: s[7], tuoi: s[8] }; }); }
+// nhom shop moi cung hoan canh. dt = [muc xau (1 / 10 shop duoi muc nay), muc thap (1 / 4), muc giua], tr / ngay. Du lieu cu chua co DL.moi: lay chung nhom shop mo duoi 24 thang.
+function nhomMoi(d) {
+  var m = DL.mh, mo = DL.moi;
+  if (!mo) return { ma: 'cu', so: m.so_tre, ngung: null, dt: [m.tre.dt[0], m.tre.dt[0], m.tre.dt[1]], bill: [m.tre.bill[0], m.tre.bill[1]], gtb: m.tre.gtb };
+  var g = null; (mo.nhom || []).forEach(function (x) { if (d >= x.tu && d < x.den) g = x; });
+  return g && g.so >= 8 ? g : { ma: 'tat', so: mo.so, ngung: mo.ngung, dt: mo.dt, bill: mo.bill, gtb: mo.gtb };
+}
+function tenNhom(nh) { return nh.ma === 'gan' ? 'cách BHX khác dưới 2 km' : nh.ma === 'xa' ? 'ở nơi không có BHX nào trong 2 km' : 'trong 2 năm qua'; }
+function coSo(nh) { return 'Số thật của ' + nh.so + ' shop mới mở ' + tenNhom(nh) + (nh.ngung > 0 ? ', trong đó ' + nh.ngung + ' shop đã ngưng bán' : '') + '.'; }
 
 // ---------- DANH GIA ----------
+//  DAT: ban muc THAP ma tien thue van khong qua nguong, va nhom shop moi nhu cho nay chua co shop ngung.
+//  CAN NHAC: tien thue on nhung cho nay thuoc nhom da co shop moi ngung (gan BHX khac) hoac nha thua hon moi shop moi da mo.
+//  RUI RO: chi dat khi ban muc giua.   KHONG DAT: ban muc giua van vuot nguong.
 function danhGia(k) {
-  var m = DL.mh, ng = DL.nguong, g3 = k.gd[2], rr = [], ly = [], gy = [], muc, cau;
-  if (k.thue > 0) {
-    var tg = k.thue / g3.dt, tt = k.thue / g3.thap, tl = k.thue / g3.cao;
-    if (tt <= ng) { muc = ['xanh', 'HIỆU QUẢ']; cau = 'Thuê / doanh thu năm 2 khoảng ' + pt(tg) + '; kịch bản thận trọng ' + pt(tt) + ' vẫn trong ngưỡng ' + pt(ng) + '.'; }
-    else if (tg <= ng) { muc = ['vang', 'HIỆU QUẢ, BIÊN MỎNG']; cau = 'Thuê / doanh thu năm 2 khoảng ' + pt(tg) + ', đạt ' + pt(ng) + '; kịch bản thận trọng lên ' + pt(tt) + '.'; }
-    else if (tl <= ng) { muc = ['cam', 'RỦI RO']; cau = 'Thuê / doanh thu năm 2 khoảng ' + pt(tg) + ', vượt ' + pt(ng) + '. Chỉ đạt khi doanh thu vào nhóm cao.'; }
-    else { muc = ['do', 'KHÔNG ĐẠT ' + pt(ng)]; cau = 'Thuê / doanh thu năm 2 khoảng ' + pt(tg) + '; kịch bản cao vẫn ' + pt(tl) + '.'; }
-    if (k.gd[0].tl > ng) ly.push('Thuê / doanh thu 3 tháng đầu khoảng ' + pt(k.gd[0].tl) + ', tháng 4 - 12 khoảng ' + pt(k.gd[1].tl) + ': tính dòng tiền giai đoạn đầu.');
-  } else { muc = ['xam', 'CHƯA CÓ GIÁ THUÊ']; cau = 'Nhập giá thuê để đánh giá theo ngưỡng ' + pt(ng) + '.'; }
-  var g = k.gan1;
-  if (g) {
-    var ten = (g.loai === 'sm' ? 'điểm chuẩn bị mở ' : 'BHX ') + g.ten;
-    if (g.d < 500) rr.push('RẤT DÀY: cách ' + ten + ' chỉ ' + met(g.d) + '.');
-    else if (g.d < 1000) rr.push('DÀY: cách ' + ten + ' ' + met(g.d) + '. Shop có BHX khác trong 1 km chỉ đạt ' + so(m.chia.co, 1) + ' bill / 100 nóc, không có thì ' + so(m.chia.khong, 1) + '.');
-    else if (g.d > 2000) gy.push('Vùng trắng: BHX gần nhất (' + g.ten + ') cách ' + met(g.d) + '.');
-  }
+  var m = DL.mh, mo = DL.moi || {}, ng = DL.nguong, g3 = k.gd[2], nh = k.nh, rr = [], cong = [], ly = [], vuong = [], muc, cau;   // vuong: ly do khien nhan cao nhat chi la CAN NHAC
+  var g = k.gan1, tenG = g ? (g.loai === 'sm' ? 'điểm sắp mở ' : 'BHX ') + g.ten : '';
+  if (g && g.d < 500) rr.push('Quá sát ' + tenG + ': chỉ cách ' + met(g.d) + '.');
+  else if (g && g.d < 1000) rr.push('Gần ' + tenG + ': cách ' + met(g.d) + '.');
+  if (nh.ma === 'cu' || nh.ma === 'tat') vuong.push('app chưa có đủ số của shop mới giống chỗ này');
+  if (nh.ngung > 0) { rr.push('Trong ' + nh.so + ' shop mới mở ' + tenNhom(nh) + ', có ' + nh.ngung + ' shop đã ngưng bán.'); if (nh.ma !== 'tat') vuong.push('trong các shop mới mở gần BHX khác như chỗ này, đã có shop ngưng bán'); }
+  else if (nh.ngung === 0 && nh.ma !== 'tat') cong.push('Trong ' + nh.so + ' shop mới mở ' + tenNhom(nh) + ', chưa shop nào ngưng bán.');
+  var ngGan = k.ngung.filter(function (s) { return s.d <= 2000 && s.tuoi >= 0 && s.tuoi <= 24; });
+  ngGan.forEach(function (s) { rr.push('Cách ' + met(s.d) + ' có shop ' + s.ten + ' mở ' + thangNam(s.kt) + ', ngưng bán tháng ' + thangNam(s.ngung) + ' (3 tháng cuối bán ' + so(s.dt, 1) + ' tr / ngày).'); });
+  if (ngGan.length) vuong.push('gần đây có shop mới đã ngưng bán');
+  if (mo.day && k.n[2] >= mo.day.nguong && mo.day.ngung > 0) { rr.push('Khu nhà rất dày (' + so(k.n[2]) + ' nóc trong 2 km): trong ' + mo.day.so + ' shop mới mở ở khu như vậy, có ' + mo.day.ngung + ' shop đã ngưng bán.'); vuong.push('khu nhà rất dày, nơi đã có shop mới ngưng bán'); }
+  var gianh = false;
   k.lc.concat(k.smGan).forEach(function (s) {
-    if (!k.chinh && s.truoc > 50 && s.mat / s.truoc >= 0.2) rr.push('Lấy ' + pt(s.mat / s.truoc) + ' nóc riêng 1 km của ' + s.ten + (s.dt ? ' (đang bán ' + so(s.dt, 1) + ' tr / ngày)' : '') + '.');
+    if ((!k.chinh || k.chinh.loai === 'sm') && s.truoc > 50 && s.mat / s.truoc >= 0.2) { gianh = true; rr.push('Lấy ' + pt(s.mat / s.truoc) + ' số nhà ở gần của ' + s.ten + (s.dt ? ' (đang bán ' + so(s.dt, 1) + ' tr / ngày)' : '') + '.'); }
   });
-  if (k.n[1] > 0 && k.r[1] / k.n[1] < 0.5) rr.push('Chỉ ' + pt(k.r[1] / k.n[1]) + ' nóc nhà trong 1 km là nóc riêng.');
-  if (k.r[0] < m.tre.r500[0]) rr.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thấp hơn 90% shop mới của miền.');
-  else if (k.r[0] < m.tre.r500[1]) ly.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thuộc nhóm 25% thấp của shop mới.');
-  else if (k.r[0] >= m.tre.r500[3]) gy.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thuộc nhóm 25% cao của shop mới.');
-  if (!k.trongVung) { muc = ['xam', 'NGOÀI VÙNG DỮ LIỆU']; cau = 'Điểm ghim nằm ngoài vùng có dữ liệu nóc nhà nên không ước được bill và doanh thu.'; }
-  else if (k.n[2] < 300) ly.push('Nóc nhà 2 km rất thưa (' + so(k.n[2]) + '): kiểm lại vị trí ghim hoặc xem lớp vệ tinh.');
-  if (k.ria) ly.push('Điểm ghim sát mép vùng dữ liệu: một phần vòng 3 km chưa có nóc nhà.');
-  var manh = k.lc.filter(function (s) { return s.d <= 2500 && s.bill >= m.cu.bill[2]; })[0];
-  if (manh) gy.push(manh.ten + ' cách ' + met(manh.d) + ' đang chạy ' + so(manh.bill) + ' bill / ngày (nhóm cao): có dư địa giãn tải.');
-  ly.push('Shop trên 2 năm cùng mức nóc riêng đang chạy khoảng ' + so(k.cu) + ' bill / ngày (tham chiếu, không phải dự báo).');
-  if (DL.thieu_toa_do) ly.push('Còn ' + DL.thieu_toa_do + ' shop đang bán chưa có tọa độ: quanh các shop đó chưa tính chia khách.');
-  ly.push('Sai số trung vị của doanh thu ước ' + pt(m.dt.sai) + '. Cần khảo sát thực địa trước khi chốt.');
-  return { muc: muc, cau: cau, rr: rr, ly: ly, gy: gy };
+  if (gianh) vuong.push('lấy nhiều khách của BHX bên cạnh');
+  var thua5 = mo.noc500_min > 0 && k.n[0] < mo.noc500_min, thua2 = mo.noc2k_min > 0 && k.n[2] < mo.noc2k_min, thua = k.trongVung && (thua5 || thua2);
+  var cauThua = thua5 ? so(k.n[0]) + ' nóc trong 500 m (shop mới thưa nhất đang có: ' + so(mo.noc500_min) + ')' : so(k.n[2]) + ' nóc trong 2 km (shop mới thưa nhất đang có: ' + so(mo.noc2k_min) + ')';
+  if (thua) rr.push('Nhà quá thưa: ' + cauThua + '. Chưa có shop mới nào mở ở nơi thưa như vậy để so.');
+  else if (k.trongVung && ((mo.noc500_p10 > 0 && k.n[0] < mo.noc500_p10) || (mo.noc2k_p10 > 0 && k.n[2] < mo.noc2k_p10))) { rr.push('Nhà thưa: ' + so(k.n[0]) + ' nóc trong 500 m, ' + so(k.n[2]) + ' nóc trong 2 km. Cứ 10 shop mới thì 9 shop mở ở nơi đông nhà hơn.'); vuong.push('nhà thưa hơn 9 trong 10 shop mới'); }
+  var cauThieu = DL.thieu_toa_do > 0 ? 'Còn ' + DL.thieu_toa_do + ' shop mới' + (DL.thieu_tu ? ' (mở từ ' + thangNam(DL.thieu_tu) + ')' : '') + ' chưa có vị trí trên bản đồ: chưa chắc quanh đây không có BHX.' : '';
+  if (cauThieu && nh.ma !== 'gan') { rr.push(cauThieu); vuong.push('bản đồ còn thiếu ' + DL.thieu_toa_do + ' shop mới, chưa chắc quanh đây không có BHX'); }
+  if (!(k.thue > 0)) { muc = ['xam', 'CHƯA NHẬP GIÁ THUÊ']; cau = 'Nhập giá thuê để app đánh giá. Nên thuê dưới ' + tien(g3.thap * ng) + ' / tháng.'; }
+  else if (g3.tl > ng) { muc = ['do', 'KHÔNG ĐẠT']; cau = 'Bán mức giữa thì tiền thuê đã bằng ' + pt(g3.tl) + ' doanh thu, vượt ' + pt(ng) + '.'; }
+  else if (g3.tlThap > ng) { muc = ['cam', 'RỦI RO']; cau = 'Bán mức giữa thì thuê ' + pt(g3.tl) + ', đạt. Bán mức thấp thì ' + pt(g3.tlThap) + ', vượt ' + pt(ng) + '.'; }
+  else if (vuong.length) { muc = ['vang', 'CÂN NHẮC']; cau = 'Tiền thuê ổn (' + pt(g3.tlThap) + ' khi bán mức thấp), nhưng ' + vuong[0] + (vuong.length > 1 ? ' (xem thêm phần Rủi ro bên dưới)' : '') + '.'; }
+  else { muc = ['xanh', 'ĐẠT']; cau = 'Bán mức thấp thì tiền thuê vẫn chỉ ' + pt(g3.tlThap) + ' doanh thu, trong ngưỡng ' + pt(ng) + '.'; }
+  if (thua && muc[0] !== 'do') { muc = ['cam', 'NHÀ QUÁ THƯA']; cau = 'Chỉ ' + cauThua + '. App chưa có shop nào để so: số doanh thu bên dưới chỉ để tham khảo.'; }   // ngoai kinh nghiem: khong ket luan theo tien thue
+  if (g && g.d >= 2000) cong.push('Chưa thấy BHX nào trong 2 km: gần nhất là ' + g.ten + ', cách ' + met(g.d) + '.');
+  if (k.thue > 0 && k.gd[0].tl > ng) ly.push('Ba tháng đầu thường chỉ bán khoảng ' + pt((mo.gd || m.gd).t1_3) + ' mức từ năm 2: lúc đó tiền thuê khoảng ' + pt(k.gd[0].tl) + ' doanh thu.');
+  ly.push('Mức thấp: cứ 4 shop mới thì 1 shop bán dưới mức này. Mức giữa: một nửa số shop bán dưới mức này.');
+  if (k.chinh && k.chinh.loai === 'co' && k.chinh.dt > 0) {   // ghim trung shop DANG BAN: noi so that cua chinh shop do, khong phan nhu diem moi
+    var tc = k.thue > 0 ? k.thue / (k.chinh.dt * 30) : null; muc = [tc == null ? 'xam' : tc <= ng ? 'xanh' : 'do', 'SHOP ĐANG BÁN'];
+    cau = k.chinh.ten + ': tháng ' + DL.thang + ' bán ' + so(k.chinh.dt, 1) + ' tr / ngày' + (tc == null ? '.' : ', tiền thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr bằng ' + pt(tc) + ' doanh thu.') + ' Số bên dưới là của shop mới cùng hoàn cảnh, để so.';
+  }
+  if (!k.trongVung) { muc = ['xam', 'NGOÀI VÙNG DỮ LIỆU']; cau = 'Điểm ghim nằm ngoài vùng app có dữ liệu nóc nhà.'; }
+  else if (k.n[2] < 300) ly.push('Rất ít nhà trong 2 km (' + so(k.n[2]) + ' nóc): xem lại vị trí ghim hoặc bật Vệ tinh để kiểm.');
+  if (k.ria) ly.push('Điểm ghim nằm sát mép vùng dữ liệu: một phần vòng 3 km chưa có số nóc nhà.');
+  if (cauThieu && nh.ma === 'gan') ly.push(cauThieu);
+  ly.push('Số shop đã ngưng là số ít nhất: kho chỉ có số từ 01/2026, shop ngưng trước đó chưa được đếm.');
+  ly.push('App không biết chợ, đối thủ, mặt tiền, chỗ đậu xe. Phải đi xem thực tế trước khi chốt.');
+  return { muc: muc, cau: cau, rr: rr, cong: cong, ly: ly };
 }
 
 // ---------- HIEN KET QUA ----------
@@ -156,61 +178,66 @@ function chonTab(t) {
   ['kl', 'data', 'lc', 'khac'].forEach(function (x) { $('t_' + x).hidden = x !== t; });
   [].forEach.call($('tab').children, function (b) { b.className = b.getAttribute('data-t') === t ? 'chon' : ''; });
 }
+function dauThue() { var o = $('o_thue'); if (o && o.parentNode) o.parentNode.classList.toggle('thieu', !String(o.value).trim()); }   // chua nhap gia thue: vien cam cho de thay
 function hien(k) {
-  var m = DL.mh, dg = danhGia(k), g3 = k.gd[2], ng = DL.nguong; k.dg = dg;
-  // tom tat: nhan danh gia + 3 so chinh
+  var m = DL.mh, dg = danhGia(k), g3 = k.gd[2], ng = DL.nguong, nh = k.nh; k.dg = dg; dauThue();
+  if ($('cham')) $('cham').className = dg.muc[0]; if ($('xuat_khung')) $('xuat_khung').hidden = !k.trongVung;
+  // nhan danh gia + 3 so chinh (nam trong the KET LUAN)
   $('tom').innerHTML = '<div class="huy ' + dg.muc[0] + '">' + dg.muc[1] + '<small>' + dg.cau + '</small></div>'
-    + '<div class="o3"><div><b>' + tien(g3.dt) + '</b><span>Doanh thu / tháng, năm 2<br>' + khoang(g3.thap, g3.cao) + '</span></div>'
-    + '<div><b class="' + mauTl(g3.tl) + '">' + (g3.tl == null ? '-' : pt(g3.tl)) + '</b><span>Thuê / doanh thu<br>ngưỡng ' + pt(ng) + '</span></div>'
-    + '<div><b>' + tien(g3.dt * ng) + '</b><span>Thuê tối đa để đạt ' + pt(ng) + '<br>thận trọng ' + tien(g3.thap * ng) + '</span></div></div>';
+    + '<div class="o3"><div><b>' + tien(g3.dt) + '</b><span>DT / tháng, từ năm 2<br>mức thấp ' + tien(g3.thap) + '</span></div>'
+    + '<div><b class="' + mauTl(g3.tl) + '">' + (g3.tl == null ? '-' : pt(g3.tl)) + '</b><span>Thuê / doanh thu<br>' + (g3.tl == null ? 'chưa nhập giá thuê' : '<i class="' + mauTl(g3.tlThap) + '">mức thấp ' + pt(g3.tlThap) + '</i>') + '</span></div>'
+    + '<div><b>' + tien(g3.thap * ng) + '</b><span>Nên thuê dưới<br>không quá ' + tien(g3.dt * ng) + '</span></div></div>'
+    + '<div class="mo" style="margin-top:5px">' + coSo(nh) + ' Ngưỡng thuê ' + pt(ng) + ' doanh thu.</div>';
   // KET LUAN
-  var c = '<div class="cuon"><table><thead><tr><th>Giai đoạn</th><th>Bill<small>/ ngày</small></th><th>Doanh thu<small>/ tháng</small></th><th>Thuê<small>/ doanh thu</small></th></tr></thead><tbody>';
+  var c = '<div class="cuon" style="margin-top:6px"><table><thead><tr><th>Giai đoạn</th><th>Bill<small>/ ngày</small></th><th>Doanh thu<small>/ tháng</small></th><th>Thuê<small>/ doanh thu</small></th></tr></thead><tbody>';
   k.gd.forEach(function (g, i) {
-    c += '<tr' + (i === 2 ? ' class="dam"' : '') + '><td>' + g.ten.replace(/ \(.*/, '') + '</td><td>' + so(g.bill) + '</td><td>' + tien(g.dt) + '</td><td class="' + mauTl(g.tl) + '">' + (g.tl == null ? '-' : pt(g.tl)) + '</td></tr>';
+    c += '<tr' + (i === 2 ? ' class="dam"' : '') + '><td>' + g.ten + '</td><td>' + so(g.bill) + '</td><td>' + tien(g.dt) + '<small>thấp ' + tien(g.thap) + '</small></td><td class="' + mauTl(g.tl) + '">' + (g.tl == null ? '-' : pt(g.tl) + '<small class="' + mauTl(g.tlThap) + '">thấp ' + pt(g.tlThap) + '</small>') + '</td></tr>';
   });
   c += '</tbody></table></div>';
   function ds(ten, a) { return a.length ? '<h3>' + ten + '</h3><ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
-  c += ds('Rủi ro', dg.rr) + ds('Gợi ý', dg.gy);
+  c += ds('Rủi ro', dg.rr) + ds('Điểm cộng', dg.cong);
   c += '<details><summary>Lưu ý (' + dg.ly.length + ')</summary><ul>' + dg.ly.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>';
   $('kl').innerHTML = c;
   // DATA
   var h = '<div class="cuon"><table><thead><tr><th>DATA</th><th>500 m</th><th>1 km</th><th>2 km</th></tr></thead><tbody>';
-  h += '<tr><td>Nóc nhà<small>dân ước ' + so(DL.nguoi_noc, 1) + ' người / nóc</small></td>' + k.n.map(function (x) { return '<td>' + so(x) + '<small>≈ ' + so(Math.round(x * DL.nguoi_noc / 100) * 100) + ' dân</small></td>'; }).join('') + '</tr>';
-  h += '<tr><td>Nóc riêng<small>gần điểm này hơn mọi BHX</small></td>' + k.r.map(function (x, i) { return '<td>' + so(x) + '<small>' + (k.n[i] ? pt(x / k.n[i]) : '') + '</small></td>'; }).join('') + '</tr>';
-  h += '<tr><td>Cao hơn<small>% trong ' + m.so_tat + ' shop miền</small></td>' + k.hang.map(function (x) { return '<td>' + so(x * 100) + '%</td>'; }).join('') + '</tr>';
-  h += '<tr class="dam"><td>Bill ước / ngày<small>mức năm 2 shop mới</small></td><td>' + so(k.b[0]) + '</td><td>' + so(k.b[1]) + '</td><td>' + so(k.b[2]) + (m.b2000.c[1] > 0 ? '' : ' *') + '</td></tr>';
+  h += '<tr><td>Nóc nhà<small>số dân ước chừng</small></td>' + k.n.map(function (x) { return '<td>' + so(x) + '<small>≈ ' + so(Math.round(x * DL.nguoi_noc / 100) * 100) + ' dân</small></td>'; }).join('') + '</tr>';
+  h += '<tr><td>Nhà gần điểm này nhất<small>gần hơn mọi BHX khác</small></td>' + k.r.map(function (x, i) { return '<td>' + so(x) + '<small>' + (k.n[i] ? pt(x / k.n[i]) : '') + '</small></td>'; }).join('') + '</tr>';
+  h += '<tr><td>Đông nhà hơn<small>so với ' + m.so_tat + ' shop của miền</small></td>' + k.hang.map(function (x) { return '<td>' + so(x * 100) + '%</td>'; }).join('') + '</tr>';
   h += '</tbody></table></div>';
-  h += '<div class="mo" style="margin-top:5px">Dự phóng dùng cột 500 m. GTB ước ' + so(k.gtb, 1) + ' nghìn (5 shop gần nhất: ' + so(k.g5, 1) + ').' + (m.b2000.c[1] > 0 ? '' : ' * 2 km: nóc nhà không còn liên quan tới bill shop mới, lấy trung vị ' + m.so_tre + ' shop.') + '</div>';
-  if (k.chinh) h += '<div class="mo" style="margin-top:5px"><b>Đang đo lại shop có sẵn ' + esc(k.chinh.ten) + '</b>' + (k.chinh.bill ? ': thực tế tháng ' + DL.thang + ' là ' + so(k.chinh.bill) + ' bill / ngày, ' + so(k.chinh.dt, 1) + ' tr / ngày, GTB ' + so(k.chinh.gtb, 1) + ' nghìn (khai trương ' + thangNam(k.chinh.kt) + ').' : '.') + '</div>';
+  h += '<div class="mo" style="margin-top:5px">Số nhà chỉ để xem quanh đây đông hay thưa, không dùng để tính doanh thu.</div>';
+  if (k.chinh) h += '<div class="mo" style="margin-top:5px"><b>Đang đo lại shop có sẵn ' + esc(k.chinh.ten) + '</b>' + (k.chinh.bill ? ': thực tế tháng ' + DL.thang + ' là ' + so(k.chinh.bill) + ' bill / ngày, ' + so(k.chinh.dt, 1) + ' tr / ngày, GTB ' + so(k.chinh.gtb, 1) + ' nghìn (mở ' + thangNam(k.chinh.kt) + ').' : '.') + '</div>';
   $('bang_noc').innerHTML = h;
   // SHOP LAN CAN
   var t = '<div class="cuon"><table class="lc"><thead><tr><th>Cách</th><th>Siêu thị</th><th>DT<small>tr / ngày</small></th><th>Bill<small>/ ngày</small></th><th>GTB<small>nghìn</small></th></tr></thead><tbody>';
   k.lc.slice(0, 6).forEach(function (s) {
-    var phu = thangNam(s.kt) + (s.nd < 28 ? ' · mới bán ' + s.nd + ' ngày' : '') + (s.truoc > 50 && s.mat / s.truoc >= 0.005 ? ' · <span class="' + (s.mat / s.truoc >= 0.2 ? 'c-do' : '') + '">bị chia ' + pt(s.mat / s.truoc) + ' nóc riêng</span>' : '');
+    var phu = thangNam(s.kt) + (s.nd < 28 ? ' · mới bán ' + s.nd + ' ngày' : '') + (s.truoc > 50 && s.mat / s.truoc >= 0.005 ? ' · <span class="' + (s.mat / s.truoc >= 0.2 ? 'c-do' : '') + '">bị lấy ' + pt(s.mat / s.truoc) + ' nhà ở gần</span>' : '');
     t += '<tr><td>' + met(s.d) + '</td><td>' + esc(s.ten) + '<small>' + s.ma + ' · ' + phu + '</small></td><td>' + so(s.dt, 1) + '</td><td>' + so(s.bill) + '</td><td>' + so(s.gtb, 1) + '</td></tr>';
   });
-  k.smGan.forEach(function (s) { t += '<tr><td>' + met(s.d) + '</td><td>' + esc(s.ten) + '<small>chuẩn bị mở' + (s.truoc > 50 ? ' · bị chia ' + pt(s.mat / s.truoc) + ' nóc riêng' : '') + '</small></td><td>-</td><td>-</td><td>-</td></tr>'; });
+  k.smGan.forEach(function (s) { t += '<tr><td>' + met(s.d) + '</td><td>' + esc(s.ten) + '<small>sắp mở' + (s.truoc > 50 ? ' · bị lấy ' + pt(s.mat / s.truoc) + ' nhà ở gần' : '') + '</small></td><td>-</td><td>-</td><td>-</td></tr>'; });
+  k.ngung.forEach(function (s) { t += '<tr class="ngung"><td>' + met(s.d) + '</td><td>' + esc(s.ten) + '<small>' + s.ma + ' · mở ' + thangNam(s.kt) + '<br><span class="c-do">ngưng bán tháng ' + thangNam(s.ngung) + '</span></small></td><td>' + so(s.dt, 1) + '</td><td>' + so(s.bill) + '</td><td>-</td></tr>'; });
   var du = k.lc.slice(0, 6).filter(function (s) { return s.nd >= 28; });
-  if (du.length >= 2) t += '<tr class="dam"><td colspan="2">Mẫu số chung (trung vị ' + du.length + ' shop)</td><td>' + so(giua(du.map(function (s) { return s.dt; })), 1) + '</td><td>' + so(giua(du.map(function (s) { return s.bill; }))) + '</td><td>' + so(giua(du.map(function (s) { return s.gtb; })), 1) + '</td></tr>';
-  t += '</tbody></table></div><div class="mo" style="margin-top:5px">Số thật tháng ' + DL.thang + '. ' + (k.gan1 ? 'BHX gần nhất cách ' + met(k.gan1.d) + '; trung vị shop mới của miền ' + met(m.tre.gan) + '.' : '') + '</div>';
+  if (du.length >= 2) t += '<tr class="dam"><td colspan="2" style="white-space:normal">Mẫu số chung<small>mức giữa của ' + du.length + ' shop đang bán</small></td><td>' + so(giua(du.map(function (s) { return s.dt; })), 1) + '</td><td>' + so(giua(du.map(function (s) { return s.bill; }))) + '</td><td>' + so(giua(du.map(function (s) { return s.gtb; })), 1) + '</td></tr>';
+  t += '</tbody></table></div><div class="mo" style="margin-top:5px">Số thật tháng ' + DL.thang + (k.ngung.length ? '; shop đã ngưng: số 3 tháng cuối' : '') + '. ' + (k.gan1 ? 'BHX gần nhất cách ' + met(k.gan1.d) + '.' : '') + '</div>';
   $('bang_lc').innerHTML = t;
-  if (!k.trongVung) {   // ngoai vung: khong hien so uoc (tinh voi 0 noc la sai)
+  if (!k.trongVung) {   // ngoai vung: khong hien so (khong co noc nha de doi chieu)
     $('tom').innerHTML = '<div class="huy xam">' + dg.muc[1] + '<small>' + dg.cau + '</small></div>';
     $('kl').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này. Vẫn xem được shop lân cận ở thẻ LÂN CẬN.</div>'; $('bang_noc').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này.</div>';
   }
 }
 function thangNam(s) { return s && s.length >= 7 ? s.slice(5, 7) + '/' + s.slice(0, 4) : '?'; }
 function banChep(k) {
-  var L = [], dg = k.dg;
-  L.push('ĐO LƯỜNG MẶT BẰNG - ' + k.lat.toFixed(6) + ', ' + k.lng.toFixed(6));
-  L.push('Nóc nhà 500 m / 1 km / 2 km: ' + k.n.map(function (x) { return so(x); }).join(' / ') + ' (riêng: ' + k.r.map(function (x) { return so(x); }).join(' / ') + ')');
-  k.gd.forEach(function (g) { L.push(g.ten + ': ' + so(g.bill) + ' bill / ngày, doanh thu ' + tien(g.dt) + ' / tháng (' + khoang(g.thap, g.cao) + ')' + (g.tl == null ? '' : ', thuê / DT ' + pt(g.tl))); });
-  if (k.thue > 0) L.push('Giá thuê: ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng. Thuê tối đa để đạt ' + pt(DL.nguong) + ': ' + tien(k.gd[2].dt * DL.nguong) + '.');
+  var L = [], dg = k.dg, g3 = k.gd[2], ng = DL.nguong;
+  L.push('ĐÁNH GIÁ MẶT BẰNG - ' + k.lat.toFixed(6) + ', ' + k.lng.toFixed(6));
   L.push('Đánh giá: ' + dg.muc[1] + '. ' + dg.cau);
-  if (k.lc.length) L.push('Shop lân cận: ' + k.lc.slice(0, 4).map(function (s) { return s.ten + ' ' + met(s.d) + ' (' + so(s.dt, 1) + ' tr, ' + so(s.bill) + ' bill, GTB ' + so(s.gtb, 1) + ')'; }).join('; '));
+  L.push('Doanh thu / tháng từ năm 2: mức giữa ' + tien(g3.dt) + ', mức thấp ' + tien(g3.thap) + '. ' + coSo(k.nh));
+  L.push('3 tháng đầu: ' + tien(k.gd[0].dt) + ' (thấp ' + tien(k.gd[0].thap) + '); tháng 4 - 12: ' + tien(k.gd[1].dt) + ' (thấp ' + tien(k.gd[1].thap) + ').');
+  L.push((k.thue > 0 ? 'Giá thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng: bằng ' + pt(g3.tlThap) + ' doanh thu mức thấp, ' + pt(g3.tl) + ' mức giữa. ' : 'Chưa nhập giá thuê. ') + 'Nên thuê dưới ' + tien(g3.thap * ng) + ', không quá ' + tien(g3.dt * ng) + '.');
+  L.push('Nóc nhà 500 m / 1 km / 2 km: ' + k.n.map(function (x) { return so(x); }).join(' / ') + ' (nhà gần điểm này nhất: ' + k.r.map(function (x) { return so(x); }).join(' / ') + ')');
+  if (k.lc.length) L.push('Shop lân cận: ' + k.lc.slice(0, 4).map(function (s) { return s.ten + ' ' + met(s.d) + ' (' + so(s.dt, 1) + ' tr, ' + so(s.bill) + ' bill)'; }).join('; '));
   if (dg.rr.length) L.push('Rủi ro: ' + dg.rr.join(' '));
-  if (dg.gy.length) L.push('Gợi ý: ' + dg.gy.join(' '));
-  L.push('Số shop tháng ' + DL.thang + '. Ước tính, cần khảo sát thực địa.');
+  if (dg.cong.length) L.push('Điểm cộng: ' + dg.cong.join(' '));
+  if (dg.ly.length) L.push('Lưu ý: ' + dg.ly.join(' '));
+  L.push('Số tháng ' + DL.thang + '. Cần đi xem thực tế trước khi chốt.');
   return L.join('\n');
 }
 
@@ -254,10 +281,16 @@ function taoBanDo() {
 }
 function veShop() {
   LOP.st.clearLayers();
+  var nut = function (s) { return '<br><button class="nut nho" style="margin-top:6px" onclick="datDiem(' + s.lat + ',' + s.lng + ')">Đo tại đây</button>'; };
+  dsNgung().forEach(function (s) {   // shop da ngung ban: cham xam, ve truoc de shop dang ban nam tren
+    var mk = L.circleMarker([s.lat, s.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a8f8c', fillOpacity: 1 }).addTo(LOP.st);
+    mk.bindPopup('<b>' + esc(s.ten) + '</b><br>' + s.ma + ' · mở ' + thangNam(s.kt) + '<br><span class="c-do">Ngưng bán tháng ' + thangNam(s.ngung) + '</span><br>3 tháng cuối: ' + so(s.dt, 1) + ' tr / ngày · ' + so(s.bill) + ' bill' + nut(s));
+    mk.on('click', function (e) { L.DomEvent.stopPropagation(e); });
+  });
   tatCaBHX().forEach(function (s) {
     var co = s.loai === 'co', mk = L.circleMarker([s.lat, s.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: co ? '#0b7a3e' : '#d9680c', fillOpacity: 1 }).addTo(LOP.st);
-    var tt = '<b>' + esc(s.ten) + '</b>' + (co ? '<br>' + s.ma + ' · khai trương ' + thangNam(s.kt) + '<br>Tháng ' + DL.thang + ': ' + so(s.dt, 1) + ' tr / ngày · ' + so(s.bill) + ' bill · GTB ' + so(s.gtb, 1) : '<br>Chuẩn bị mở');
-    mk.bindPopup(tt + '<br><button class="nut nho" style="margin-top:6px" onclick="datDiem(' + s.lat + ',' + s.lng + ')">Đo tại đây</button>');
+    var tt = '<b>' + esc(s.ten) + '</b>' + (co ? '<br>' + s.ma + ' · mở ' + thangNam(s.kt) + '<br>Tháng ' + DL.thang + ': ' + so(s.dt, 1) + ' tr / ngày · ' + so(s.bill) + ' bill · GTB ' + so(s.gtb, 1) : '<br>Sắp mở');
+    mk.bindPopup(tt + nut(s));
     mk.on('click', function (e) { L.DomEvent.stopPropagation(e); });
   });
 }
@@ -340,17 +373,19 @@ function luuDiem() {
 
 // ---------- GHI CHU CACH TINH ----------
 function veCachTinh() {
-  var m = DL.mh;
+  var m = DL.mh, mo = DL.moi, f = (mo && mo.gd) || m.gd, ng = pt(DL.nguong);
   $('cachtinh').innerHTML = '<ul>' + [
-    'Nóc nhà: đếm các công trình từ 20 m² trở lên trong bộ Overture Maps (gộp Microsoft, Google, OpenStreetMap; nhận dạng từ ảnh vệ tinh). Khu mới xây có thể thiếu; 1 nóc không phải lúc nào cũng là 1 hộ (dãy trọ, chung cư, kho xưởng).',
-    'Nóc riêng: nóc nhà mà điểm ghim gần hơn mọi BHX có sẵn và điểm chuẩn bị mở.',
-    'Lượt bill: khớp trên ' + m.so_tre + ' shop của miền mở dưới 24 tháng (số thật tháng ' + DL.thang + ', trung vị ' + so(m.tre.bill[1]) + ' bill / ngày). Mật độ nóc nhà chỉ giải thích một phần nhỏ: nóc riêng 500 m tăng gấp đôi thì bill tăng khoảng ' + so((Math.pow(2, m.b500.c[1]) - 1) * 100) + '%. Sai số trung vị ' + pt(m.b500.sai) + '.',
-    'Giai đoạn: theo đường tăng trưởng thật của shop mở từ 2025: tháng 1 - 3 bằng ' + pt(m.gd.t1_3) + ', tháng 4 - 12 bằng ' + pt(m.gd.t4_12) + ' mức tháng 13 - 24 (trung vị ' + so(m.gd.bill[0]) + ' / ' + so(m.gd.bill[1]) + ' / ' + so(m.gd.bill[2]) + ' bill).',
-    'GTB: theo 5 shop gần nhất và mật độ 1 km; sai số trung vị ' + pt(m.gtb.sai) + '.',
-    'Doanh thu = lượt bill x GTB x 30 ngày. Khoảng thường gặp: x' + so(m.dt.q[1], 2) + ' đến x' + so(m.dt.q[2], 2) + ' (một nửa số shop); khoảng rộng: x' + so(m.dt.q[0], 2) + ' đến x' + so(m.dt.q[3], 2) + ' (8 / 10 shop).',
-    'Shop trên 24 tháng (' + m.so_cu + ' shop) chạy trung vị ' + so(m.cu.bill[1]) + ' bill / ngày, nhưng phần lớn đã mở trên 4 năm ở vị trí chọn trước: không dùng để dự phóng shop mới.',
-    'Ngưỡng hiệu quả: giá thuê / doanh thu năm 2 không quá ' + pt(DL.nguong) + '.',
-    'Shop có sẵn: ' + DL.st.length + ' shop có tọa độ; còn ' + DL.thieu_toa_do + ' shop đang bán chưa có tọa độ. Chưa có dữ liệu đối thủ.'
+    'Nóc nhà: đếm nhà và công trình từ 20 m² trở lên nhìn thấy trên ảnh vệ tinh. Khu mới xây có thể thiếu. Một nóc chưa chắc là một hộ (dãy trọ, chung cư, kho xưởng).',
+    mo ? 'Doanh thu: không tính bằng công thức. App lấy số thật tháng ' + DL.thang + ' của ' + mo.so + ' shop mở trong 2 năm qua (kể cả ' + mo.ngung + ' shop đã ngưng bán, lấy 3 tháng cuối), chia 2 nhóm: có BHX khác trong 2 km và không có.'
+       : 'Doanh thu: lấy số thật tháng ' + DL.thang + ' của ' + m.so_tre + ' shop mở dưới 2 năm.',
+    'Mức giữa: một nửa số shop trong nhóm bán dưới mức này. Mức thấp: cứ 4 shop thì 1 shop bán dưới mức này.',
+    'Vì sao không tính theo nóc nhà: đo trên các shop mới thì nhà đông hay thưa không cho biết shop bán nhiều hay ít. Các shop mới đã ngưng bán đều có BHX khác trong 2 km' + (mo && mo.ngung_xa_nhat ? ' (shop xa nhất cách ' + met(mo.ngung_xa_nhat) + ')' : '') + ', phần lớn ở khu nhà rất dày.',
+    'Giai đoạn: 3 tháng đầu bán khoảng ' + pt(f.t1_3) + ', tháng 4 - 12 khoảng ' + pt(f.t4_12) + ' mức từ năm 2. Số này hơi thấp hơn thật, vì nhóm đã gồm cả shop còn non.',
+    'ĐẠT: bán mức thấp mà tiền thuê vẫn không quá ' + ng + ' doanh thu, và không vướng rủi ro nào bên dưới.',
+    'CÂN NHẮC: tiền thuê ổn nhưng có BHX khác trong 2 km, gần shop đã ngưng, khu nhà rất dày, lấy nhiều khách của BHX bên cạnh, nhà thưa, hoặc bản đồ còn thiếu shop mới.',
+    'RỦI RO: chỉ đạt ' + ng + ' khi bán mức giữa. KHÔNG ĐẠT: bán mức giữa vẫn vượt ' + ng + '.',
+    'NHÀ QUÁ THƯA: thưa hơn mọi shop mới đã mở, app không kết luận.',
+    'App không biết: chợ, đối thủ, mặt tiền, chỗ đậu xe, sức mua. Có ' + DL.st.length + ' shop có vị trí trên bản đồ; còn ' + DL.thieu_toa_do + ' shop đang bán chưa có. Kho chỉ có số từ 01/2026 nên shop ngưng trước đó chưa được đếm.'
   ].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
 }
 
@@ -360,8 +395,8 @@ async function vao(d) {
   DL = d; $('khoa').hidden = true; $('app').hidden = false;
   $('phu').textContent = 'Bách Hóa Xanh · ' + DL.st.length + ' shop · số tháng ' + DL.thang;
   try { await taiMucLuc(); } catch (e) { MUC = null; }   // loi mang: lan do dau se tai lai va bao ro
-  taoBanDo(); veDsLuu(); veCachTinh(); $('s_kq').hidden = false; chonTab('khac');
-  $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, dán link Google Maps hoặc bấm "Lấy vị trí hiện tại" để đo.</div>';
+  taoBanDo(); veDsLuu(); veCachTinh(); $('s_kq').hidden = false; chonTab('kl'); dauThue(); if ($('xuat_khung')) $('xuat_khung').hidden = true;
+  $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, dán link Google Maps hoặc bấm "Lấy vị trí hiện tại" để đo. Nhớ nhập giá thuê.</div>';
   var h = docToaDo(location.hash); if (h && h !== 'link') { var t = (location.hash.match(/,t=([\d.]+)/) || [])[1]; if (t) $('o_thue').value = t; datDiem(h[0], h[1]); }
 }
 function ganSuKien() {
@@ -400,7 +435,7 @@ function ganSuKien() {
   var hienXoa = function () { $('b_xoa').hidden = !$('o_td').value; };
   $('o_td').addEventListener('input', hienXoa);
   $('b_xoa').onclick = function () { $('o_td').value = ''; hienXoa(); $('o_td').focus(); };
-  $('o_thue').oninput = function () { clearTimeout(CHO_THUE); CHO_THUE = setTimeout(function () { CHO_THUE = null; chay(); }, 500); };
+  $('o_thue').oninput = function () { dauThue(); clearTimeout(CHO_THUE); CHO_THUE = setTimeout(function () { CHO_THUE = null; chay(); }, 500); };
   $('b_luu').onclick = luuDiem;
   $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
   [].forEach.call($('tab').children, function (b) { b.onclick = function () { chonTab(b.getAttribute('data-t')); }; });
@@ -444,6 +479,12 @@ async function veBanDo(g, x0, y0, w, h, k) {
     var r = v[0] / mpp; g.lineWidth = 1.5; g.strokeStyle = '#c62828'; g.setLineDash([6, 5]); g.beginPath(); g.arc(tam[0], tam[1], r, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
     if (tam[1] - r > y0 + 8) { g.font = '700 11px system-ui, Arial, sans-serif'; var tw = g.measureText(v[1]).width + 8; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(tam[0] - tw / 2, tam[1] - r - 8, tw, 16); g.fillStyle = '#333'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v[1], tam[0], tam[1] - r); }
   });
+  dsNgung().forEach(function (s) {   // shop da ngung ban: cham xam
+    var p = px(s.lat, s.lng); if (p[0] < x0 - 10 || p[0] > x0 + w + 10 || p[1] < y0 - 10 || p[1] > y0 + h + 10) return;
+    g.beginPath(); g.arc(p[0], p[1], 5, 0, 2 * Math.PI); g.fillStyle = '#8a8f8c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.font = '700 10.5px system-ui, Arial, sans-serif'; g.textAlign = p[0] > x0 + w - 150 ? 'right' : 'left'; g.textBaseline = 'middle'; var tx3 = p[0] + (g.textAlign === 'right' ? -9 : 9), t3 = s.ten + ' (đã ngưng)';
+    g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(t3, tx3, p[1]); g.fillStyle = '#5d6b62'; g.fillText(t3, tx3, p[1]);
+  });
   tatCaBHX().forEach(function (s) {
     var p = px(s.lat, s.lng); if (p[0] < x0 - 10 || p[0] > x0 + w + 10 || p[1] < y0 - 10 || p[1] > y0 + h + 10) return; if (k.chinh && s.ma === k.chinh.ma && s.ten === k.chinh.ten) return;
     g.beginPath(); g.arc(p[0], p[1], 6, 0, 2 * Math.PI); g.fillStyle = s.loai === 'co' ? '#0b7a3e' : '#d9680c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
@@ -465,60 +506,63 @@ async function vePhieu(k, ghiChu, hc) {
   function hop(x, yy, w, h, mau, r) { g.fillStyle = mau; g.beginPath(); if (g.roundRect) g.roundRect(x, yy, w, h, r || 0); else g.rect(x, yy, w, h); g.fill(); }
   function ke(yy) { g.fillStyle = '#d5ded7'; g.fillRect(LE, yy, RONG, 1); }
   function muc(t) { y += 24; chu(t, LE, y, 13, '#0b7a3e', true); y += 7; g.fillStyle = '#0b7a3e'; g.fillRect(LE, y, RONG, 1.5); y += 1; }
-  // 1) dau phieu: co so tinh nam o day
+  // 1) dau phieu: co so tinh nam o day (phieu khong co chu duoi chan)
   var n = new Date(), hai = function (x) { return (x < 10 ? '0' : '') + x; }, ngay = hai(n.getDate()) + '/' + hai(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + hai(n.getHours()) + ':' + hai(n.getMinutes());
-  var td = k.lat.toFixed(6) + ', ' + k.lng.toFixed(6), cao1 = ghiChu ? 112 : 92;
+  var td = k.lat.toFixed(6) + ', ' + k.lng.toFixed(6), cao1 = ghiChu ? 112 : 92, nh = k.nh;
   hop(0, 0, W, cao1, '#0b7a3e'); chu('ĐÁNH GIÁ MẶT BẰNG', LE, 30, 20, '#fff', true); chu(ngay, R, 30, 12, 'rgba(255,255,255,.9)', false, 'right'); y = 52;
   if (ghiChu) { chu(cat(ghiChu, RONG, 15, true), LE, y, 15, '#fff', true); y += 20; }
   chu(cat((hc ? hc + ' · ' : '') + td, RONG, 12.5, !ghiChu), LE, y, 12.5, '#fff', !ghiChu); y += 19;
-  chu(cat('Số tháng ' + DL.thang + ' · ước theo ' + m.so_tre + ' shop mở dưới 24 tháng · sai số trung vị ' + pt(m.dt.sai), RONG, 11, false), LE, y, 11, 'rgba(255,255,255,.88)'); y = cao1 + 10;
+  chu(cat('Theo số thật tháng ' + DL.thang + ' của ' + nh.so + ' shop mới mở ' + tenNhom(nh), RONG, 11, false), LE, y, 11, 'rgba(255,255,255,.88)'); y = cao1 + 10;
   // 2) nhan danh gia
   var dc = tach(dg.cau, RONG - 24, 13, false), caoNhan = 34 + dc.length * 18 + 4;
   hop(LE, y, RONG, caoNhan, MAU_DG[dg.muc[0]], 10); chu(dg.muc[1], LE + 12, y + 24, 17, '#fff', true); goi(dg.cau, LE + 12, y + 44, RONG - 24, 13, '#fff'); y += caoNhan + 8;
-  // 3) ba so chinh
-  var ow = (RONG - 12) / 3, O3 = [[tien(g3.dt), '#17251c', 'Doanh thu / tháng, năm 2', khoang(g3.thap, g3.cao)],
-    [g3.tl == null ? '-' : pt(g3.tl), MAU_TL[mauTl(g3.tl)], 'Thuê / doanh thu năm 2', k.thue > 0 ? 'thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr · ngưỡng ' + pt(ng) : 'chưa nhập giá thuê'],
-    [tien(g3.dt * ng), '#17251c', 'Thuê tối đa để đạt ' + pt(ng), 'thận trọng ' + tien(g3.thap * ng)]];
-  O3.forEach(function (o, i) { var x = LE + i * (ow + 6); hop(x, y, ow, 70, '#f1f5f0', 9); chu(o[0], x + ow / 2, y + 27, 19, o[1], true, 'center'); chu(cat(o[2], ow - 6, 11, false), x + ow / 2, y + 46, 11, MO, false, 'center'); chu(cat(o[3], ow - 6, 11, false), x + ow / 2, y + 61, 11, MO, false, 'center'); });
+  // 3) ba so chinh: doanh thu muc giua (kem muc thap), thue / doanh thu o muc THAP, tien thue nen duoi
+  var ow = (RONG - 12) / 3, O3 = [[tien(g3.dt), '#17251c', 'Doanh thu / tháng, từ năm 2', 'mức thấp ' + tien(g3.thap)],
+    [g3.tl == null ? '-' : pt(g3.tl), MAU_TL[mauTl(g3.tl)], g3.tl == null ? 'Thuê / doanh thu' : 'Thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / doanh thu', g3.tl == null ? 'chưa nhập giá thuê' : 'mức thấp ' + pt(g3.tlThap), g3.tl == null ? MO : MAU_TL[mauTl(g3.tlThap)]],
+    [tien(g3.thap * ng), '#17251c', 'Nên thuê dưới', 'không quá ' + tien(g3.dt * ng)]];
+  O3.forEach(function (o, i) { var x = LE + i * (ow + 6); hop(x, y, ow, 70, '#f1f5f0', 9); chu(o[0], x + ow / 2, y + 27, 19, o[1], true, 'center'); chu(cat(o[2], ow - 6, 11, false), x + ow / 2, y + 46, 11, MO, false, 'center'); chu(cat(o[3], ow - 6, 11, false), x + ow / 2, y + 61, 11, o[4] || MO, !!o[4] && o[4] !== MO, 'center'); });
   y += 70 + 10;
   // 4) ban do
   await veBanDo(g, LE, y, RONG, 452, k); y += 452 + 15;
-  var xg = LE; [['#e4572e', 'Nóc riêng điểm ghim'], ['#506272', 'Nóc gần BHX khác hơn'], ['#0b7a3e', 'BHX có sẵn'], ['#d9680c', 'Chuẩn bị mở']].forEach(function (a) { g.fillStyle = a[0]; g.fillRect(xg, y - 8, 8, 8); chu(a[1], xg + 11, y, 10.5, MO); xg += 11 + g.measureText(a[1]).width + 12; });
-  // 6) doanh thu du kien
+  var xg = LE; [['#e4572e', 'Nhà gần điểm này'], ['#506272', 'Nhà gần BHX khác'], ['#0b7a3e', 'BHX đang bán'], ['#d9680c', 'Sắp mở'], ['#8a8f8c', 'Đã ngưng']].forEach(function (a) { g.fillStyle = a[0]; g.fillRect(xg, y - 8, 8, 8); chu(a[1], xg + 11, y, 10.5, MO); xg += 11 + g.measureText(a[1]).width + 12; });
+  // 6) doanh thu du kien: so that cua nhom shop moi cung hoan canh
   var D = [R - 232, R - 96, R - 4];
-  muc('DOANH THU DỰ KIẾN'); y += 16; ['Bill / ngày', 'Doanh thu / tháng', 'Thuê / DT'].forEach(function (t, i) { chu(t, D[i], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
+  muc('DOANH THU DỰ KIẾN'); y += 15; y = goi(coSo(nh), LE, y, RONG, 10.5, MO) - 14;
+  y += 18; ['Bill / ngày', 'Doanh thu / tháng', 'Thuê / DT'].forEach(function (t, i) { chu(t, D[i], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
   k.gd.forEach(function (gd, i) {
     var dam = i === 2; if (dam) hop(LE, y + 1, RONG, 39, '#e3f1e7'); y += 18; chu(gd.ten, LE + (dam ? 4 : 0), y, 13, null, dam); chu(so(gd.bill), D[0], y, 13.5, null, dam, 'right'); chu(tien(gd.dt), D[1], y, 13.5, null, dam, 'right');
-    chu(gd.tl == null ? '-' : pt(gd.tl), D[2], y, 13.5, MAU_TL[mauTl(gd.tl)], true, 'right'); y += 14; chu(khoang(gd.thap, gd.cao), D[1], y, 10.5, MO, false, 'right'); y += 6; if (!dam) ke(y);
+    chu(gd.tl == null ? '-' : pt(gd.tl), D[2], y, 13.5, MAU_TL[mauTl(gd.tl)], true, 'right'); y += 14; chu('thấp ' + tien(gd.thap), D[1], y, 10.5, MO, false, 'right'); if (gd.tlThap != null) chu('thấp ' + pt(gd.tlThap), D[2], y, 10.5, MAU_TL[mauTl(gd.tlThap)], true, 'right'); y += 6; if (!dam) ke(y);
   });
-  y += 16; chu('GTB ước ' + so(k.gtb, 1) + ' nghìn (5 shop gần nhất: ' + so(k.g5, 1) + ' nghìn). Số nhỏ dưới doanh thu: từ mức thận trọng đến mức cao.', LE, y, 10.5, MO);
-  if (k.chinh) { y += 16; y = goi('Đang đo lại shop có sẵn ' + k.chinh.ten + (k.chinh.bill ? ': thực tế tháng ' + DL.thang + ' là ' + so(k.chinh.bill) + ' bill / ngày, ' + so(k.chinh.dt, 1) + ' tr / ngày, GTB ' + so(k.chinh.gtb, 1) + ' nghìn (khai trương ' + thangNam(k.chinh.kt) + ').' : '.'), LE, y, RONG, 11.5, '#17251c', true) - 16; }
-  // 8) rui ro, luu y, goi y: phieu ket thuc bang noi dung
+  y += 16; chu('Mức thấp: cứ 4 shop mới thì 1 shop bán dưới mức này. Ngưỡng thuê ' + pt(ng) + ' doanh thu.', LE, y, 10.5, MO);
+  if (k.chinh) { y += 16; y = goi('Đang đo lại shop có sẵn ' + k.chinh.ten + (k.chinh.bill ? ': thực tế tháng ' + DL.thang + ' là ' + so(k.chinh.bill) + ' bill / ngày, ' + so(k.chinh.dt, 1) + ' tr / ngày, GTB ' + so(k.chinh.gtb, 1) + ' nghìn (mở ' + thangNam(k.chinh.kt) + ').' : '.'), LE, y, RONG, 11.5, '#17251c', true) - 16; }
+  // 8) rui ro, diem cong, luu y
   function ds(ten, a, cham) { if (!a.length) return; muc(ten); y += 4; a.forEach(function (t) { y += 16; g.fillStyle = cham; g.beginPath(); g.arc(LE + 4, y - 4.5, 2.4, 0, 2 * Math.PI); g.fill(); y = goi(t, LE + 14, y, RONG - 16, 13, '#17251c') - 18 + 4; }); }
-  ds('RỦI RO', dg.rr, '#c62828'); ds('LƯU Ý', dg.ly, MO); ds('GỢI Ý', dg.gy, '#0b7a3e');
+  ds('RỦI RO', dg.rr, '#c62828'); ds('ĐIỂM CỘNG', dg.cong, '#0b7a3e'); ds('LƯU Ý', dg.ly, MO);
   // 5) DATA
-  var C = [R - 160, R - 80, R - 4], sao = !(m.b2000.c[1] > 0);
+  var C = [R - 160, R - 80, R - 4];
   muc('DATA'); y += 16; ['500 m', '1 km', '2 km'].forEach(function (t, i) { chu(t, C[i], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
-  [['Nóc nhà', 'dân ước ' + so(DL.nguoi_noc, 1) + ' người / nóc', k.n.map(function (x) { return so(x); }), k.n.map(function (x) { return '≈ ' + so(Math.round(x * DL.nguoi_noc / 100) * 100) + ' dân'; })],
-   ['Nóc riêng', 'gần điểm này hơn mọi BHX', k.r.map(function (x) { return so(x); }), k.r.map(function (x, i) { return k.n[i] ? pt(x / k.n[i]) : ''; })],
-   ['Xếp hạng nóc nhà', 'cao hơn bao nhiêu % trong ' + m.so_tat + ' shop của miền', k.hang.map(function (x) { return so(x * 100) + '%'; }), null]
+  [['Nóc nhà', 'số dân ước chừng', k.n.map(function (x) { return so(x); }), k.n.map(function (x) { return '≈ ' + so(Math.round(x * DL.nguoi_noc / 100) * 100) + ' dân'; })],
+   ['Nhà gần điểm này nhất', 'gần hơn mọi BHX khác', k.r.map(function (x) { return so(x); }), k.r.map(function (x, i) { return k.n[i] ? pt(x / k.n[i]) : ''; })],
+   ['Đông nhà hơn', 'so với ' + m.so_tat + ' shop của miền', k.hang.map(function (x) { return so(x * 100) + '%'; }), null]
   ].forEach(function (r) { y += 18; chu(r[0], LE, y, 13); r[2].forEach(function (t, i) { chu(t, C[i], y, 13.5, null, false, 'right'); }); y += 14; chu(r[1], LE, y, 10.5, MO); if (r[3]) r[3].forEach(function (t, i) { chu(t, C[i], y, 10.5, MO, false, 'right'); }); y += 6; ke(y); });
-  hop(LE, y + 1, RONG, 39, '#e3f1e7'); y += 18; chu('Bill ước / ngày', LE + 4, y, 13, null, true); k.b.forEach(function (t, i) { chu(so(t) + (i === 2 && sao ? ' *' : ''), C[i], y, 13.5, null, true, 'right'); }); y += 14; chu('mức năm 2 shop mới, dự phóng dùng cột 500 m', LE + 4, y, 10.5, MO); y += 8;
-  if (sao) { y += 14; chu('* 2 km: nóc nhà không còn liên quan tới bill shop mới, lấy trung vị ' + m.so_tre + ' shop.', LE, y, 10.5, MO); }
-  // 7) shop lan can
-  var E = [LE + 50, R - 144, R - 68, R - 4], lc = k.lc.slice(0, 6);
-  if (lc.length || k.smGan.length) {
-    muc('SHOP LÂN CẬN (số thật tháng ' + DL.thang + ')'); if (k.gan1) { y += 15; chu('BHX gần nhất cách ' + met(k.gan1.d) + '; trung vị shop mới của miền ' + met(m.tre.gan) + '.', LE, y, 10.5, MO); y += 2; } y += 16; chu('Cách', LE, y, 11.5, MO, true); chu('Siêu thị', E[0], y, 11.5, MO, true); ['DT tr / ngày', 'Bill / ngày', 'GTB nghìn'].forEach(function (t, i) { chu(t, E[i + 1], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
+  // 7) shop lan can (ca shop da ngung ban trong 3 km)
+  var E = [LE + 50, R - 144, R - 68, R - 4], lc = k.lc.slice(0, 6), dn = k.ngung.slice(0, 4);
+  if (lc.length || k.smGan.length || dn.length) {
+    muc('SHOP LÂN CẬN (số thật tháng ' + DL.thang + ')'); if (k.gan1) { y += 15; chu('BHX gần nhất cách ' + met(k.gan1.d) + '.' + (dn.length ? ' Shop đã ngưng: số 3 tháng cuối.' : ''), LE, y, 10.5, MO); y += 2; } y += 16; chu('Cách', LE, y, 11.5, MO, true); chu('Siêu thị', E[0], y, 11.5, MO, true); ['DT tr / ngày', 'Bill / ngày', 'GTB nghìn'].forEach(function (t, i) { chu(t, E[i + 1], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
     lc.forEach(function (s) {
-      var chia = s.truoc > 50 && s.mat / s.truoc >= 0.005 ? s.mat / s.truoc : 0, phu = s.ma + ' · khai trương ' + thangNam(s.kt) + (s.nd < 28 ? ' · mới bán ' + s.nd + ' ngày' : '');
+      var chia = s.truoc > 50 && s.mat / s.truoc >= 0.005 ? s.mat / s.truoc : 0, phu = s.ma + ' · mở ' + thangNam(s.kt) + (s.nd < 28 ? ' · mới bán ' + s.nd + ' ngày' : '');
       y += 18; chu(met(s.d), LE, y, 13); chu(cat(s.ten, E[1] - E[0] - 62, 13, true), E[0], y, 13, null, true); chu(so(s.dt, 1), E[1], y, 13.5, null, false, 'right'); chu(so(s.bill), E[2], y, 13.5, null, false, 'right'); chu(so(s.gtb, 1), E[3], y, 13.5, null, false, 'right');
-      y += 14; chu(phu, E[0], y, 10.5, MO); if (chia) { var w0 = g.measureText(phu).width; chu(' · bị chia ' + pt(chia) + ' nóc riêng', E[0] + w0, y, 10.5, chia >= 0.2 ? '#c62828' : MO, chia >= 0.2); }
+      y += 14; chu(phu, E[0], y, 10.5, MO); if (chia) { var w0 = g.measureText(phu).width; chu(' · bị lấy ' + pt(chia) + ' nhà ở gần', E[0] + w0, y, 10.5, chia >= 0.2 ? '#c62828' : MO, chia >= 0.2); }
       y += 6; ke(y);
     });
-    k.smGan.slice(0, 6).forEach(function (s) { y += 18; chu(met(s.d), LE, y, 13); chu(cat(s.ten, RONG - 60, 13, true), E[0], y, 13, '#d9680c', true); y += 14; chu('chuẩn bị mở' + (s.truoc > 50 ? ' · bị chia ' + pt(s.mat / s.truoc) + ' nóc riêng' : ''), E[0], y, 10.5, MO); y += 6; ke(y); });
-    if (k.smGan.length > 6) { y += 18; chu('Còn ' + (k.smGan.length - 6) + ' điểm chuẩn bị mở khác trong 3 km, xem trong app.', E[0], y, 11.5, MO); y += 7; ke(y); }
+    k.smGan.slice(0, 6).forEach(function (s) { y += 18; chu(met(s.d), LE, y, 13); chu(cat(s.ten, RONG - 60, 13, true), E[0], y, 13, '#d9680c', true); y += 14; chu('sắp mở' + (s.truoc > 50 ? ' · bị lấy ' + pt(s.mat / s.truoc) + ' nhà ở gần' : ''), E[0], y, 10.5, MO); y += 6; ke(y); });
+    if (k.smGan.length > 6) { y += 18; chu('Còn ' + (k.smGan.length - 6) + ' điểm sắp mở khác trong 3 km, xem trong app.', E[0], y, 11.5, MO); y += 7; ke(y); }
+    dn.forEach(function (s) {
+      y += 18; chu(met(s.d), LE, y, 13, MO); chu(cat(s.ten, E[1] - E[0] - 62, 13, true), E[0], y, 13, MO, true); chu(so(s.dt, 1), E[1], y, 13.5, MO, false, 'right'); chu(so(s.bill), E[2], y, 13.5, MO, false, 'right'); chu('-', E[3], y, 13.5, MO, false, 'right');
+      y += 14; var p0 = s.ma + ' · mở ' + thangNam(s.kt) + ' · '; chu(p0, E[0], y, 10.5, MO); var w1 = g.measureText(p0).width; chu('ngưng bán tháng ' + thangNam(s.ngung), E[0] + w1, y, 10.5, '#c62828', true); y += 6; ke(y);
+    });
     var du = lc.filter(function (s) { return s.nd >= 28; });
-    if (du.length >= 2) { hop(LE, y + 1, RONG, 27, '#e3f1e7'); y += 19; chu('Mẫu số chung (trung vị ' + du.length + ' shop)', LE + 4, y, 13, null, true); chu(so(giua(du.map(function (s) { return s.dt; })), 1), E[1], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.bill; }))), E[2], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.gtb; })), 1), E[3], y, 13.5, null, true, 'right'); y += 9; }
+    if (du.length >= 2) { hop(LE, y + 1, RONG, 27, '#e3f1e7'); y += 19; chu('Mẫu số chung (mức giữa ' + du.length + ' shop đang bán)', LE + 4, y, 13, null, true); chu(so(giua(du.map(function (s) { return s.dt; })), 1), E[1], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.bill; }))), E[2], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.gtb; })), 1), E[3], y, 13.5, null, true, 'right'); y += 9; }
   }
   y += 18;
   var kq = document.createElement('canvas'); kq.width = W * S; kq.height = Math.round(Math.min(CAO, y) * S); kq.getContext('2d').drawImage(c, 0, 0); c.width = c.height = 0; return kq;

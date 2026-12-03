@@ -96,6 +96,12 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 .xem-anh img { display: block; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 8px; background: #fff; }
 .xem-nut { background: #fff; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
 .xem-hang { display: grid; grid-template-columns: 1.15fr 1fr 1.35fr .8fr; gap: 6px; max-width: 560px; margin: 0 auto; } .xem-hang .nut { padding: 8px 2px; font-size: 13.5px; }
+.nhom.thieu { border-color: var(--cam); box-shadow: 0 0 0 1px var(--cam); } .nhom.thieu span.dau { background: #fdeede; color: var(--cam); }
+.nhom input::placeholder { font-weight: 400; font-size: 13px; color: var(--cam); }
+.tab button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 5px; vertical-align: 1px; box-shadow: 0 0 0 1.5px #fff; } .tab button i:not([class]), .tab button i[class=""] { display: none; }
+tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
+.o3 span i { font-style: normal; font-weight: 700; } td small.c-xanh, td small.c-vang, td small.c-cam, td small.c-do { font-weight: 700; } td small.c-xanh { color: var(--xanh); } td small.c-vang { color: var(--vang); } td small.c-cam { color: var(--cam); }
+.xuat { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--vien); }
 #cho { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); background: rgba(23,37,28,.9); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 9999; font-weight: 700; }
 @media (min-width: 900px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } #bando { height: 56vh; max-height: 640px; } }
 </style>
@@ -125,28 +131,29 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
     <button id="b_ghim" class="nut">Ghim</button>
   </div>
   <div class="hang2">
-    <label class="nhom"><span class="dau">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="45" autocomplete="off"><span>triệu / tháng</span></label>
+    <label class="nhom"><span class="dau">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="nhập" autocomplete="off"><span>triệu / tháng</span></label>
     <button id="b_toi" class="nut phu">Lấy vị trí hiện tại</button>
   </div>
   <div class="diem"><span id="td_hien"></span> <a id="b_gg" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
 </section>
 <section class="the" id="s_kq" hidden>
-  <div id="tom"></div>
-  <div class="hang"><input id="o_ghichu" placeholder="Tên mặt bằng, ghi chú (diện tích, mặt tiền...)" autocomplete="off" maxlength="80"><button id="b_xuat" class="nut">XUẤT KẾT QUẢ</button></div>
-  <div id="xuat_bao" class="mo"></div>
-  <div class="tab" id="tab" style="margin-top:8px"><button data-t="kl" class="chon">KẾT LUẬN</button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button><button data-t="khac">ĐIỂM LƯU</button></div>
-  <div id="t_kl"><div id="kl"></div></div>
+  <div class="tab" id="tab"><button data-t="kl" class="chon">KẾT LUẬN<i id="cham"></i></button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button><button data-t="khac">SẮP MỞ</button></div>
+  <div id="t_kl"><div id="tom"></div><div id="kl"></div><details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details></div>
   <div id="t_data" hidden><div id="bang_noc"></div>
-    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nóc riêng điểm ghim</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nóc gần BHX khác hơn</span><span><i style="background:#0b7a3e"></i>BHX có sẵn</span><span><i style="background:#d9680c"></i>Chuẩn bị mở</span></div>
+    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span><i style="background:#d9680c"></i>Sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
   </div>
   <div id="t_lc" hidden><div id="bang_lc"></div></div>
   <div id="t_khac" hidden>
-    <div class="mo">Điểm chuẩn bị mở đã lưu được tính như 1 BHX khi đo điểm khác. Chỉ lưu trên máy này.</div>
+    <div class="mo">Lưu lại các điểm định mở. Khi đo điểm khác, app tính các điểm này như một BHX đã có, để hai shop không giẫm chân nhau. Chỉ lưu trên máy này.</div>
     <div class="hang"><input id="o_ten" placeholder="Tên điểm đang ghim" autocomplete="off"><button id="b_luu" class="nut">Lưu điểm</button></div>
     <div id="ds_sm"></div>
-    <details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details>
-    <div class="hang" style="margin-top:10px"><button id="b_thoat" class="nut phu nho">Thoát (xóa mã đã nhớ trên máy này)</button></div>
   </div>
+  <div class="xuat" id="xuat_khung">
+    <div class="mo">Điền tên mặt bằng, ghi chú rồi xuất ảnh kết quả</div>
+    <div class="hang"><input id="o_ghichu" placeholder="Tên mặt bằng, ghi chú (diện tích, mặt tiền...)" autocomplete="off" maxlength="80"><button id="b_xuat" class="nut">XUẤT KẾT QUẢ</button></div>
+    <div id="xuat_bao" class="mo"></div>
+  </div>
+  <div style="margin-top:12px;text-align:right"><button id="b_thoat" class="nut phu nho">Thoát (xóa mã đã nhớ trên máy này)</button></div>
 </section>
 </main>
 </div>
@@ -158,6 +165,6 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
