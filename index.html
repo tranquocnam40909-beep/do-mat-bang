@@ -34,6 +34,24 @@ a.nut { display: inline-flex; align-items: center; text-decoration: none; }
 .nut.nho { padding: 6px 9px; font-size: 13px; }
 .nut:active { transform: translateY(1px); }
 .mo { color: var(--mo); font-size: 12.5px; }
+.bd-khung { position: relative; }
+.che-do { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; background: #fff; border-radius: 9px; padding: 2px; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.che-do button { font: inherit; font-size: 12.5px; font-weight: 700; border: 0; border-radius: 7px; padding: 7px 10px; min-height: 34px; background: transparent; color: var(--mo); cursor: pointer; }
+.che-do button.chon { background: var(--xanh); color: #fff; }
+.hang2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.hang2 .nut { padding: 8px 4px; }
+.o-xoa { position: relative; min-width: 0; flex: 1 1 0; }
+.o-xoa input { width: 100%; padding-right: 38px; }
+.xoa { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--nen); color: var(--mo); font-size: 20px; line-height: 1; cursor: pointer; }
+.nhom { display: flex; align-items: center; min-width: 0; border: 1px solid var(--vien); border-radius: 9px; background: #fff; min-height: 40px; overflow: hidden; }
+.nhom:focus-within { outline: 2px solid var(--xanh); outline-offset: 1px; }
+.nhom span { font-size: 12.5px; color: var(--mo); padding: 0 8px; white-space: nowrap; }
+.nhom span.dau { font-weight: 700; color: var(--chu); background: var(--nen); align-self: stretch; display: flex; align-items: center; }
+.nhom input { flex: 1 1 0; min-width: 0; width: 0; border: 0; border-radius: 0; padding: 8px 2px; text-align: right; font-weight: 700; outline: 0; }
+.diem { margin-top: 6px; font-size: 12.5px; color: var(--mo); }
+.diem b { color: var(--chu); }
+.diem a { color: var(--xanh); font-weight: 700; white-space: nowrap; }
+@media (max-width: 370px) { .nhom span { padding: 0 5px; font-size: 12px; } .hang2 .nut { font-size: 13.5px; } }
 .nhan { font-weight: 700; white-space: nowrap; }
 .dv { color: var(--mo); white-space: nowrap; font-size: 13px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -92,11 +110,19 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 <header><div class="tt">CÔNG CỤ ĐO LƯỜNG MẶT BẰNG</div><div class="phu" id="phu"></div></header>
 <main>
 <section class="the">
-  <div id="bando"></div>
-  <div class="hang"><input id="o_td" placeholder="Chạm bản đồ, hoặc dán tọa độ / link Google Maps" autocomplete="off"><button id="b_ghim" class="nut">Ghim</button></div>
-  <div class="hang"><span class="nhan">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="45" autocomplete="off"><span class="dv">triệu / tháng</span></div>
-  <div class="hang"><button id="b_toi" class="nut phu nho">Vị trí của tôi</button><button id="b_lop" class="nut phu nho">Vệ tinh</button><button id="b_noc" class="nut phu nho">Ẩn nóc nhà</button><a id="b_gg" class="nut phu nho" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
-  <div id="td_hien" class="mo" style="margin-top:5px"></div>
+  <div class="bd-khung">
+    <div id="bando"></div>
+    <div class="che-do" id="che_do"><button data-c="duong" class="chon">Mặc định</button><button data-c="vetinh">Vệ tinh</button></div>
+  </div>
+  <div class="hang">
+    <div class="o-xoa"><input id="o_td" placeholder="Chạm bản đồ hoặc dán link Google Maps" autocomplete="off"><button id="b_xoa" class="xoa" aria-label="Xóa nội dung đã dán" hidden>&times;</button></div>
+    <button id="b_ghim" class="nut">Ghim</button>
+  </div>
+  <div class="hang2">
+    <label class="nhom"><span class="dau">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="45" autocomplete="off"><span>triệu / tháng</span></label>
+    <button id="b_toi" class="nut phu">Lấy vị trí hiện tại</button>
+  </div>
+  <div class="diem"><span id="td_hien"></span> <a id="b_gg" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
 </section>
 <section class="the" id="s_kq" hidden>
   <div id="tom"></div>

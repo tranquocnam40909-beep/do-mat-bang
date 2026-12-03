@@ -1,6 +1,6 @@
 // CONG CU DO LUONG MAT BANG - BHX (03/12/2026). Chay hoan toan tren may nguoi dung: noc nha doc tu o n/*.bin, so shop tu d.bin (da khoa).
 'use strict';
-var DL = null, MUC = null, O = {}, BD = null, GHIM = null, DIEM = null, KQ = null, LOP = {}, HIEN_NOC = true, VE_TINH = false;
+var DL = null, MUC = null, O = {}, BD = null, GHIM = null, DIEM = null, KQ = null, LOP = {}, HIEN_NOC = true, VE_TINH = false;   // HIEN_NOC luon bat (03/12 anh Nam bo nut an noc nha)
 var DEG = 6371008.8 * Math.PI / 180;   // met / do tren mat cau (giong ST_DISTANCE cua BigQuery)
 function $(i) { return document.getElementById(i); }
 function kc(a1, o1, a2, o2) { var x = (o2 - o1) * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = a2 - a1; return DEG * Math.sqrt(x * x + y * y); }
@@ -271,7 +271,8 @@ async function datDiem(lat, lng, giuKhung) {
     L.marker([lat + v[0] / DEG, lng], { interactive: false, icon: L.divIcon({ className: 'nhan-vong', html: v[1], iconSize: [46, 16], iconAnchor: [23, 8] }) }).addTo(LOP.vong);
   });
   if (!giuKhung) BD.fitBounds(L.latLng(lat, lng).toBounds(2300), { animate: false });
-  $('td_hien').textContent = 'Điểm ghim: ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
+  var toaDo = lat.toFixed(6) + ', ' + lng.toFixed(6); $('td_hien').textContent = 'Điểm ghim: ' + toaDo;
+  hanhChinh(lat, lng).then(function (t) { if (t && DIEM && DIEM.lat === lat && DIEM.lng === lng) $('td_hien').innerHTML = 'Điểm ghim: <b>' + esc(t) + '</b> · ' + toaDo; }).catch(function () {});
   $('b_gg').href = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lng.toFixed(6); $('b_gg').hidden = false;
   await chay();
 }
@@ -302,6 +303,26 @@ function docToaDo(s) {
   else return null;
   if (Math.abs(a) > 90 && Math.abs(b) <= 90) { var t = a; a = b; b = t; }
   return (Math.abs(a) <= 90 && Math.abs(b) <= 180) ? [a, b] : null;
+}
+
+// ---------- DON VI HANH CHINH (xa / phuong + tinh sau sap nhap 2025; ranh tu hc.json) ----------
+var HC = null;
+function taiHC() {
+  if (!HC) HC = fetch('hc.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    d.xa.forEach(function (x) { x[3].forEach(function (v) { for (var i = 2; i < v.length; i++) v[i] += v[i - 2]; }); });   // doi hieu so ve toa do that
+    return d;
+  }).catch(function (e) { HC = null; throw e; });
+  return HC;
+}
+async function hanhChinh(lat, lng) {
+  var d = await taiHC(), y = lat * 1e5, x = lng * 1e5;
+  for (var k = 0; k < d.xa.length; k++) {
+    var q = d.xa[k], b = q[2]; if (y < b[0] || y > b[2] || x < b[1] || x > b[3]) continue;
+    var trong = false;
+    q[3].forEach(function (v) { for (var i = 0, j = v.length - 2; i < v.length; j = i, i += 2) { if ((v[i] > y) !== (v[j] > y) && x < (v[j + 1] - v[i + 1]) * (y - v[i]) / (v[j] - v[i]) + v[i + 1]) trong = !trong; } });
+    if (trong) return q[0] + (q[1] >= 0 ? ', ' + d.tinh[q[1]] : '');
+  }
+  return null;
 }
 
 // ---------- DIEM CHUAN BI MO (luu tren may) ----------
@@ -339,7 +360,7 @@ async function vao(d) {
   $('phu').textContent = 'Bách Hóa Xanh · ' + DL.st.length + ' shop · số tháng ' + DL.thang;
   try { await taiMucLuc(); } catch (e) { MUC = null; }   // loi mang: lan do dau se tai lai va bao ro
   taoBanDo(); veDsLuu(); veCachTinh(); $('s_kq').hidden = false; chonTab('khac');
-  $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, bấm "Vị trí của tôi" hoặc dán tọa độ để đo.</div>';
+  $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, dán link Google Maps hoặc bấm "Lấy vị trí hiện tại" để đo.</div>';
   var h = docToaDo(location.hash); if (h && h !== 'link') { var t = (location.hash.match(/,t=([\d.]+)/) || [])[1]; if (t) $('o_thue').value = t; datDiem(h[0], h[1]); }
 }
 function ganSuKien() {
@@ -363,15 +384,21 @@ function ganSuKien() {
     if (!r) { $('td_hien').textContent = 'Chưa đọc được tọa độ. Ví dụ: 10.034512, 105.786734'; return; }
     datDiem(r[0], r[1]);
   };
-  $('o_td').addEventListener('paste', function () { setTimeout(function () { $('b_ghim').click(); }, 60); });   // dan xong tu ghim, khoi bam them
+  $('o_td').addEventListener('paste', function () { setTimeout(function () { hienXoa(); $('b_ghim').click(); }, 60); });   // dan xong tu ghim, khoi bam them
   $('o_td').onkeydown = function (e) { if (e.key === 'Enter') $('b_ghim').click(); };
   $('b_toi').onclick = function () {
     if (!navigator.geolocation) { $('td_hien').textContent = 'Máy không hỗ trợ định vị.'; return; }
     $('td_hien').textContent = 'Đang lấy vị trí...';
     navigator.geolocation.getCurrentPosition(function (p) { datDiem(p.coords.latitude, p.coords.longitude); }, function () { $('td_hien').textContent = 'Không lấy được vị trí. Bật định vị và cho phép app dùng vị trí.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   };
-  $('b_lop').onclick = function () { VE_TINH = !VE_TINH; if (VE_TINH) { BD.removeLayer(LOP.duong); LOP.vetinh.addTo(BD); } else { BD.removeLayer(LOP.vetinh); LOP.duong.addTo(BD); } this.textContent = VE_TINH ? 'Bản đồ' : 'Vệ tinh'; };
-  $('b_noc').onclick = function () { HIEN_NOC = !HIEN_NOC; this.textContent = HIEN_NOC ? 'Ẩn nóc nhà' : 'Hiện nóc nhà'; LOP.noc._ve(); };
+  [].forEach.call($('che_do').children, function (b) { b.onclick = function () {   // che do xem: Mac dinh (duong) / Ve tinh
+    var vt = b.getAttribute('data-c') === 'vetinh'; if (vt === VE_TINH) return; VE_TINH = vt;
+    if (vt) { BD.removeLayer(LOP.duong); LOP.vetinh.addTo(BD); } else { BD.removeLayer(LOP.vetinh); LOP.duong.addTo(BD); }
+    [].forEach.call($('che_do').children, function (x) { x.className = x === b ? 'chon' : ''; });
+  }; });
+  var hienXoa = function () { $('b_xoa').hidden = !$('o_td').value; };
+  $('o_td').addEventListener('input', hienXoa);
+  $('b_xoa').onclick = function () { $('o_td').value = ''; hienXoa(); $('o_td').focus(); };
   var cho = null; $('o_thue').oninput = function () { clearTimeout(cho); cho = setTimeout(chay, 500); };
   $('b_luu').onclick = luuDiem;
   $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
