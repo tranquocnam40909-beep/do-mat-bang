@@ -404,12 +404,144 @@ function ganSuKien() {
   $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
   [].forEach.call($('tab').children, function (b) { b.onclick = function () { chonTab(b.getAttribute('data-t')); }; });
   function chep(s, bao) {
-    var xong = function () { $('chep_bao').textContent = bao; setTimeout(function () { $('chep_bao').textContent = ''; }, 2500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(xong, function () { prompt('Chép nội dung:', s); }); else prompt('Chép nội dung:', s);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(function () { $('xem_bao').textContent = bao; }, function () { prompt('Chép nội dung:', s); }); else prompt('Chép nội dung:', s);
   }
-  $('b_chep').onclick = function () { if (KQ) chep(banChep(KQ), 'Đã chép kết quả.'); };
-  $('b_link').onclick = function () { if (KQ) chep(location.origin + location.pathname + '#' + KQ.lat.toFixed(6) + ',' + KQ.lng.toFixed(6) + (KQ.thue > 0 ? ',t=' + KQ.thue : ''), 'Đã chép link.'); };
+  $('b_xuat').onclick = xuatKetQua; $('b_chiase').onclick = chiaSeAnh; $('b_taianh').onclick = taiAnhVe;
+  $('b_chepchu').onclick = function () { if (ANH_XUAT) chep(ANH_XUAT.loi, 'Đã chép tóm tắt kèm link Google Maps.'); };
+  $('b_dongxem').onclick = function () { $('xem').hidden = true; };
 }
+// ---------- XUAT KET QUA: 1 anh PNG "phieu danh gia mat bang", ve bang canvas (khong can thu vien) ----------
+//  Be ngang 500 x 2,4 = 1.200 px, chu doc duoc tren dien thoai. KHONG co chu chu thich duoi chan: co so tinh nam o dau phieu.
+var ANH_XUAT = null, MAU_DG = { xanh: '#0b7a3e', vang: '#a67c00', cam: '#d9680c', 'do': '#c62828', xam: '#5d6b62' }, MAU_TL = { 'c-xanh': '#0b7a3e', 'c-vang': '#a67c00', 'c-cam': '#d9680c', 'c-do': '#c62828', '': '#17251c' };
+function taiAnh(u) { return new Promise(function (ok) { var i = new Image(), t = setTimeout(function () { ok(null); }, 7000); i.crossOrigin = 'anonymous'; i.onload = function () { clearTimeout(t); ok(i); }; i.onerror = function () { clearTimeout(t); ok(null); }; i.src = u; }); }
+async function veBanDo(g, x0, y0, w, h, k) {
+  // o ban do muc 15 ve nho mot nua (net khi phong to), ti le bang muc 14: vong 2 km nam gon trong khung
+  var z = 15, TI = 128, n = Math.pow(2, z) * TI, q = function (lat, lng) { var s = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+  var c = q(k.lat, k.lng), L = c[0] - w / 2, T = c[1] - h / 2, px = function (lat, lng) { var p = q(lat, lng); return [x0 + p[0] - L, y0 + p[1] - T]; };
+  g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.fillStyle = '#e9ede6'; g.fillRect(x0, y0, w, h);
+  var NEN = VE_TINH ? [function (x, y) { return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x; }]
+    : [function (x, y) { return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; }, function (x, y) { return 'https://tile.openstreetmap.de/' + z + '/' + x + '/' + y + '.png'; },
+       function (x, y) { return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/' + z + '/' + y + '/' + x; }];
+  var o = [], tot = null, soTot = 0; for (var tx = Math.floor(L / TI); tx <= Math.floor((L + w) / TI); tx++) for (var ty = Math.floor(T / TI); ty <= Math.floor((T + h) / TI); ty++) o.push([tx, ty]);
+  for (var b = 0; b < NEN.length; b++) {
+    var anh = await Promise.all(o.map(function (t) { return taiAnh(NEN[b](t[0], t[1])); })), thieu = [], du;
+    anh.forEach(function (im, i) { if (!im) thieu.push(i); });
+    if (thieu.length && thieu.length < o.length) { var lai = await Promise.all(thieu.map(function (i) { return taiAnh(NEN[b](o[i][0], o[i][1])); })); thieu.forEach(function (i, j) { anh[i] = lai[j]; }); }   // o hong: thu lai 1 lan cung may chu
+    du = anh.filter(Boolean).length;
+    if (du > soTot) { tot = anh; soTot = du; } if (du === o.length) break;
+  }
+  if (tot) tot.forEach(function (im, i) { if (im) g.drawImage(im, x0 + o[i][0] * TI - L, y0 + o[i][1] * TI - T, TI, TI); });
+  if (!VE_TINH && tot) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x0, y0, w, h); }
+  for (var lop = 0; lop < 2; lop++) {   // noc nha: xam truoc, cam (noc rieng) sau
+    g.fillStyle = lop ? 'rgba(228,87,46,.95)' : 'rgba(80,98,114,.85)';
+    for (var i = 0; i < k.P.la.length; i++) { if ((k.rg[i] ? 1 : 0) !== lop) continue; var p = px(k.P.la[i], k.P.ln[i]); if (p[0] < x0 || p[0] > x0 + w || p[1] < y0 || p[1] > y0 + h) continue; g.fillRect(p[0] - 0.9, p[1] - 0.9, 1.8, 1.8); }
+  }
+  var mpp = 156543.03392 * Math.cos(k.lat * Math.PI / 180) / Math.pow(2, 14), tam = px(k.lat, k.lng);
+  [[500, '500 m'], [1000, '1 km'], [2000, '2 km']].forEach(function (v) {
+    var r = v[0] / mpp; g.lineWidth = 1.5; g.strokeStyle = '#c62828'; g.setLineDash([6, 5]); g.beginPath(); g.arc(tam[0], tam[1], r, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+    if (tam[1] - r > y0 + 8) { g.font = '700 11px system-ui, Arial, sans-serif'; var tw = g.measureText(v[1]).width + 8; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(tam[0] - tw / 2, tam[1] - r - 8, tw, 16); g.fillStyle = '#333'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v[1], tam[0], tam[1] - r); }
+  });
+  tatCaBHX().forEach(function (s) {
+    var p = px(s.lat, s.lng); if (p[0] < x0 - 10 || p[0] > x0 + w + 10 || p[1] < y0 - 10 || p[1] > y0 + h + 10) return; if (k.chinh && s.ma === k.chinh.ma && s.ten === k.chinh.ten) return;
+    g.beginPath(); g.arc(p[0], p[1], 6, 0, 2 * Math.PI); g.fillStyle = s.loai === 'co' ? '#0b7a3e' : '#d9680c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.font = '700 11px system-ui, Arial, sans-serif'; g.textAlign = p[0] > x0 + w - 120 ? 'right' : 'left'; g.textBaseline = 'middle'; var tx2 = p[0] + (g.textAlign === 'right' ? -10 : 10);
+    g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(s.ten, tx2, p[1]); g.fillStyle = '#0b3d20'; g.fillText(s.ten, tx2, p[1]);
+  });
+  g.beginPath(); g.moveTo(tam[0], tam[1]); g.lineTo(tam[0] - 7, tam[1] - 11); g.arc(tam[0], tam[1] - 16, 8.6, Math.PI * 0.8, Math.PI * 2.2); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.arc(tam[0], tam[1] - 16, 3, 0, 2 * Math.PI); g.fillStyle = '#fff'; g.fill();
+  g.restore(); g.lineWidth = 1; g.strokeStyle = '#d5ded7'; g.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+}
+async function vePhieu(k, ghiChu, hc) {
+  var W = 500, S = 2.4, CAO = 2800, c = document.createElement('canvas'), m = DL.mh, dg = k.dg, g3 = k.gd[2], ng = DL.nguong, y = 0, LE = 14, R = W - LE, RONG = W - 2 * LE, MO = '#5d6b62';
+  c.width = W * S; c.height = CAO * S; var g = c.getContext('2d'); g.scale(S, S); g.fillStyle = '#fff'; g.fillRect(0, 0, W, CAO);
+  var F = function (px, dam) { return (dam ? '700 ' : '400 ') + px + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; };
+  function chu(t, x, yy, px, mau, dam, can) { g.font = F(px, dam); g.fillStyle = mau || '#17251c'; g.textAlign = can || 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, yy); }
+  function tach(t, rong, px, dam) { g.font = F(px, dam); var tu = String(t).split(' '), dong = '', a = []; for (var i = 0; i < tu.length; i++) { var thu = dong ? dong + ' ' + tu[i] : tu[i]; if (g.measureText(thu).width > rong && dong) { a.push(dong); dong = tu[i]; } else dong = thu; } if (dong) a.push(dong); return a; }
+  function goi(t, x, yy, rong, px, mau, dam) { var cao = Math.round(px * 1.38); tach(t, rong, px, dam).forEach(function (d) { chu(d, x, yy, px, mau, dam); yy += cao; }); return yy; }
+  function cat(t, rong, px, dam) { g.font = F(px, dam); if (g.measureText(t).width <= rong) return t; while (t.length > 1 && g.measureText(t + '…').width > rong) t = t.slice(0, -1); return t + '…'; }
+  function hop(x, yy, w, h, mau, r) { g.fillStyle = mau; g.beginPath(); if (g.roundRect) g.roundRect(x, yy, w, h, r || 0); else g.rect(x, yy, w, h); g.fill(); }
+  function ke(yy) { g.fillStyle = '#d5ded7'; g.fillRect(LE, yy, RONG, 1); }
+  function muc(t) { y += 24; chu(t, LE, y, 13, '#0b7a3e', true); y += 7; g.fillStyle = '#0b7a3e'; g.fillRect(LE, y, RONG, 1.5); y += 1; }
+  // 1) dau phieu: co so tinh nam o day
+  var n = new Date(), hai = function (x) { return (x < 10 ? '0' : '') + x; }, ngay = hai(n.getDate()) + '/' + hai(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + hai(n.getHours()) + ':' + hai(n.getMinutes());
+  var td = k.lat.toFixed(6) + ', ' + k.lng.toFixed(6), cao1 = ghiChu ? 112 : 92;
+  hop(0, 0, W, cao1, '#0b7a3e'); chu('ĐÁNH GIÁ MẶT BẰNG', LE, 30, 20, '#fff', true); chu(ngay, R, 30, 12, 'rgba(255,255,255,.9)', false, 'right'); y = 52;
+  if (ghiChu) { chu(cat(ghiChu, RONG, 15, true), LE, y, 15, '#fff', true); y += 20; }
+  chu(cat((hc ? hc + ' · ' : '') + td, RONG, 12.5, !ghiChu), LE, y, 12.5, '#fff', !ghiChu); y += 19;
+  chu(cat('Số tháng ' + DL.thang + ' · ước theo ' + m.so_tre + ' shop mở dưới 24 tháng · sai số trung vị ' + pt(m.dt.sai), RONG, 11, false), LE, y, 11, 'rgba(255,255,255,.88)'); y = cao1 + 10;
+  // 2) nhan danh gia
+  var dc = tach(dg.cau, RONG - 24, 13, false), caoNhan = 34 + dc.length * 18 + 4;
+  hop(LE, y, RONG, caoNhan, MAU_DG[dg.muc[0]], 10); chu(dg.muc[1], LE + 12, y + 24, 17, '#fff', true); goi(dg.cau, LE + 12, y + 44, RONG - 24, 13, '#fff'); y += caoNhan + 8;
+  // 3) ba so chinh
+  var ow = (RONG - 12) / 3, O3 = [[tien(g3.dt), '#17251c', 'Doanh thu / tháng, năm 2', khoang(g3.thap, g3.cao)],
+    [g3.tl == null ? '-' : pt(g3.tl), MAU_TL[mauTl(g3.tl)], 'Thuê / doanh thu năm 2', k.thue > 0 ? 'thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr · ngưỡng ' + pt(ng) : 'chưa nhập giá thuê'],
+    [tien(g3.dt * ng), '#17251c', 'Thuê tối đa để đạt ' + pt(ng), 'thận trọng ' + tien(g3.thap * ng)]];
+  O3.forEach(function (o, i) { var x = LE + i * (ow + 6); hop(x, y, ow, 70, '#f1f5f0', 9); chu(o[0], x + ow / 2, y + 27, 19, o[1], true, 'center'); chu(o[2], x + ow / 2, y + 46, 11, MO, false, 'center'); chu(o[3], x + ow / 2, y + 61, 11, MO, false, 'center'); });
+  y += 70 + 10;
+  // 4) ban do
+  await veBanDo(g, LE, y, RONG, 452, k); y += 452 + 15;
+  var xg = LE; [['#e4572e', 'Nóc riêng điểm ghim'], ['#506272', 'Nóc gần BHX khác hơn'], ['#0b7a3e', 'BHX có sẵn'], ['#d9680c', 'Chuẩn bị mở']].forEach(function (a) { g.fillStyle = a[0]; g.fillRect(xg, y - 8, 8, 8); chu(a[1], xg + 11, y, 10.5, MO); xg += 11 + g.measureText(a[1]).width + 12; });
+  // 6) doanh thu du kien
+  var D = [R - 232, R - 96, R - 4];
+  muc('DOANH THU DỰ KIẾN'); y += 16; ['Bill / ngày', 'Doanh thu / tháng', 'Thuê / DT'].forEach(function (t, i) { chu(t, D[i], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
+  k.gd.forEach(function (gd, i) {
+    var dam = i === 2; if (dam) hop(LE, y + 1, RONG, 39, '#e3f1e7'); y += 18; chu(gd.ten, LE + (dam ? 4 : 0), y, 13, null, dam); chu(so(gd.bill), D[0], y, 13.5, null, dam, 'right'); chu(tien(gd.dt), D[1], y, 13.5, null, dam, 'right');
+    chu(gd.tl == null ? '-' : pt(gd.tl), D[2], y, 13.5, MAU_TL[mauTl(gd.tl)], true, 'right'); y += 14; chu(khoang(gd.thap, gd.cao), D[1], y, 10.5, MO, false, 'right'); y += 6; if (!dam) ke(y);
+  });
+  y += 16; chu('GTB ước ' + so(k.gtb, 1) + ' nghìn (5 shop gần nhất: ' + so(k.g5, 1) + ' nghìn). Dòng nhỏ: khoảng thận trọng - cao.', LE, y, 10.5, MO);
+  if (k.chinh) { y += 16; y = goi('Đang đo lại shop có sẵn ' + k.chinh.ten + (k.chinh.bill ? ': thực tế tháng ' + DL.thang + ' là ' + so(k.chinh.bill) + ' bill / ngày, ' + so(k.chinh.dt, 1) + ' tr / ngày, GTB ' + so(k.chinh.gtb, 1) + ' nghìn (khai trương ' + thangNam(k.chinh.kt) + ').' : '.'), LE, y, RONG, 11.5, '#17251c', true) - 16; }
+  // 8) rui ro, luu y, goi y: phieu ket thuc bang noi dung
+  function ds(ten, a, cham) { if (!a.length) return; muc(ten); y += 4; a.forEach(function (t) { y += 16; g.fillStyle = cham; g.beginPath(); g.arc(LE + 4, y - 4.5, 2.4, 0, 2 * Math.PI); g.fill(); y = goi(t, LE + 14, y, RONG - 16, 13, '#17251c') - 18 + 4; }); }
+  ds('RỦI RO', dg.rr, '#c62828'); ds('LƯU Ý', dg.ly, MO); ds('GỢI Ý', dg.gy, '#0b7a3e');
+  // 5) DATA
+  var C = [R - 160, R - 80, R - 4], sao = !(m.b2000.c[1] > 0);
+  muc('DATA'); y += 16; ['500 m', '1 km', '2 km'].forEach(function (t, i) { chu(t, C[i], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
+  [['Nóc nhà', 'dân ước ' + so(DL.nguoi_noc, 1) + ' người / nóc', k.n.map(function (x) { return so(x); }), k.n.map(function (x) { return '≈ ' + so(Math.round(x * DL.nguoi_noc / 100) * 100) + ' dân'; })],
+   ['Nóc riêng', 'gần điểm này hơn mọi BHX', k.r.map(function (x) { return so(x); }), k.r.map(function (x, i) { return k.n[i] ? pt(x / k.n[i]) : ''; })],
+   ['Xếp hạng nóc nhà', 'cao hơn % trong ' + m.so_tat + ' shop miền', k.hang.map(function (x) { return so(x * 100) + '%'; }), null]
+  ].forEach(function (r) { y += 18; chu(r[0], LE, y, 13); r[2].forEach(function (t, i) { chu(t, C[i], y, 13.5, null, false, 'right'); }); y += 14; chu(r[1], LE, y, 10.5, MO); if (r[3]) r[3].forEach(function (t, i) { chu(t, C[i], y, 10.5, MO, false, 'right'); }); y += 6; ke(y); });
+  hop(LE, y + 1, RONG, 39, '#e3f1e7'); y += 18; chu('Bill ước / ngày', LE + 4, y, 13, null, true); k.b.forEach(function (t, i) { chu(so(t) + (i === 2 && sao ? ' *' : ''), C[i], y, 13.5, null, true, 'right'); }); y += 14; chu('mức năm 2 shop mới, dự phóng dùng cột 500 m', LE + 4, y, 10.5, MO); y += 8;
+  if (sao) { y += 14; chu('* 2 km: nóc nhà không còn liên quan tới bill shop mới, lấy trung vị ' + m.so_tre + ' shop.', LE, y, 10.5, MO); }
+  // 7) shop lan can
+  var E = [LE + 50, R - 144, R - 68, R - 4], lc = k.lc.slice(0, 6);
+  if (lc.length || k.smGan.length) {
+    muc('SHOP LÂN CẬN (số thật tháng ' + DL.thang + ')'); if (k.gan1) { y += 15; chu('BHX gần nhất cách ' + met(k.gan1.d) + '; trung vị shop mới của miền ' + met(m.tre.gan) + '.', LE, y, 10.5, MO); y += 2; } y += 16; chu('Cách', LE, y, 11.5, MO, true); chu('Siêu thị', E[0], y, 11.5, MO, true); ['DT tr / ngày', 'Bill / ngày', 'GTB nghìn'].forEach(function (t, i) { chu(t, E[i + 1], y, 11.5, MO, true, 'right'); }); y += 6; ke(y);
+    lc.forEach(function (s) {
+      var chia = s.truoc > 50 && s.mat / s.truoc >= 0.005 ? s.mat / s.truoc : 0, phu = s.ma + ' · khai trương ' + thangNam(s.kt) + (s.nd < 28 ? ' · mới bán ' + s.nd + ' ngày' : '');
+      y += 18; chu(met(s.d), LE, y, 13); chu(cat(s.ten, E[1] - E[0] - 62, 13, true), E[0], y, 13, null, true); chu(so(s.dt, 1), E[1], y, 13.5, null, false, 'right'); chu(so(s.bill), E[2], y, 13.5, null, false, 'right'); chu(so(s.gtb, 1), E[3], y, 13.5, null, false, 'right');
+      y += 14; chu(phu, E[0], y, 10.5, MO); if (chia) { var w0 = g.measureText(phu).width; chu(' · bị chia ' + pt(chia) + ' nóc riêng 1 km', E[0] + w0, y, 10.5, chia >= 0.2 ? '#c62828' : MO, chia >= 0.2); }
+      y += 6; ke(y);
+    });
+    k.smGan.forEach(function (s) { y += 18; chu(met(s.d), LE, y, 13); chu(cat(s.ten, RONG - 60, 13, true), E[0], y, 13, '#d9680c', true); y += 14; chu('chuẩn bị mở' + (s.truoc > 50 ? ' · bị chia ' + pt(s.mat / s.truoc) + ' nóc riêng 1 km' : ''), E[0], y, 10.5, MO); y += 6; ke(y); });
+    var du = lc.filter(function (s) { return s.nd >= 28; });
+    if (du.length >= 2) { hop(LE, y + 1, RONG, 27, '#e3f1e7'); y += 19; chu('Mẫu số chung (trung vị ' + du.length + ' shop)', LE + 4, y, 13, null, true); chu(so(giua(du.map(function (s) { return s.dt; })), 1), E[1], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.bill; }))), E[2], y, 13.5, null, true, 'right'); chu(so(giua(du.map(function (s) { return s.gtb; })), 1), E[3], y, 13.5, null, true, 'right'); y += 9; }
+  }
+  y += 18;
+  var kq = document.createElement('canvas'); kq.width = W * S; kq.height = Math.round(Math.min(CAO, y) * S); kq.getContext('2d').drawImage(c, 0, 0); return kq;
+}
+async function xuatKetQua() {
+  if (!KQ || !KQ.dg) return; if (!KQ.trongVung) { $('xuat_bao').textContent = 'Điểm ngoài vùng dữ liệu, chưa có gì để xuất.'; return; }
+  var k = KQ, ghi = $('o_ghichu').value.trim(); $('xuat_bao').textContent = 'Đang tạo ảnh...'; $('b_xuat').disabled = true;
+  try {
+    var hc = null; try { hc = await hanhChinh(k.lat, k.lng); } catch (e) {}
+    var c = await vePhieu(k, ghi, hc), b = await new Promise(function (ok) { c.toBlob(ok, 'image/png'); }); if (!b) throw new Error('máy không tạo được ảnh');
+    var ten = 'mat-bang-' + ((ghi || (hc || '').split(',')[0] || 'diem').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() || 'diem') + '.png';
+    if (ANH_XUAT) URL.revokeObjectURL(ANH_XUAT.url);
+    var toa = k.lat.toFixed(6) + ',' + k.lng.toFixed(6);
+    ANH_XUAT = { tep: new File([b], ten, { type: 'image/png' }), url: URL.createObjectURL(b), ten: ten,
+      loi: (ghi ? ghi + '\n' : '') + (hc ? hc + '\n' : '') + banChep(k) + '\nGoogle Maps: https://www.google.com/maps/search/?api=1&query=' + toa + '\nMở lại trong app: ' + location.origin + location.pathname + '#' + toa + (k.thue > 0 ? ',t=' + k.thue : '') };
+    $('xem_anh').src = ANH_XUAT.url; $('xem').hidden = false; $('xem_anh').parentNode.scrollTop = 0; $('xuat_bao').textContent = '';
+    $('xem_bao').textContent = navigator.canShare && navigator.canShare({ files: [ANH_XUAT.tep] }) ? '' : 'Máy này không chia sẻ ảnh trực tiếp được: bấm Tải ảnh rồi gửi từ thư viện ảnh.';
+  } catch (e) { $('xuat_bao').textContent = 'Chưa tạo được ảnh: ' + (e && e.message || e); }
+  finally { $('b_xuat').disabled = false; }
+}
+function taiAnhVe() { if (!ANH_XUAT) return; var a = document.createElement('a'); a.href = ANH_XUAT.url; a.download = ANH_XUAT.ten; document.body.appendChild(a); a.click(); a.remove(); $('xem_bao').textContent = 'Đã tải ảnh về máy: ' + ANH_XUAT.ten; }
+async function chiaSeAnh() {
+  if (!ANH_XUAT) return;
+  if (navigator.canShare && navigator.canShare({ files: [ANH_XUAT.tep] })) { try { await navigator.share({ files: [ANH_XUAT.tep], title: 'Đánh giá mặt bằng', text: ANH_XUAT.loi }); } catch (e) { if (e && e.name !== 'AbortError') $('xem_bao').textContent = 'Chưa chia sẻ được: bấm Tải ảnh rồi gửi từ thư viện ảnh.'; } }
+  else taiAnhVe();
+}
+
 (async function () {
   ganSuKien();
   if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -90,6 +90,12 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 .chu-giai i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: -1px; }
 .sm-dong { display: flex; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--vien); }
 .sm-dong span { flex: 1; min-width: 0; }
+#xuat_bao:empty, #xem_bao:empty { display: none; } #xuat_bao { margin-top: 4px; } #xem_bao { margin-bottom: 6px; }
+#xem { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9000; background: rgba(23,37,28,.94); display: flex; flex-direction: column; }
+.xem-anh { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; }
+.xem-anh img { display: block; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 8px; background: #fff; }
+.xem-nut { background: #fff; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+.xem-hang { display: grid; grid-template-columns: 1.15fr 1fr 1.35fr .8fr; gap: 6px; max-width: 560px; margin: 0 auto; } .xem-hang .nut { padding: 8px 2px; font-size: 13.5px; }
 #cho { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); background: rgba(23,37,28,.9); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 9999; font-weight: 700; }
 @media (min-width: 900px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } #bando { height: 56vh; max-height: 640px; } }
 </style>
@@ -126,8 +132,10 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 </section>
 <section class="the" id="s_kq" hidden>
   <div id="tom"></div>
+  <div class="hang"><input id="o_ghichu" placeholder="Tên mặt bằng, ghi chú (diện tích, mặt tiền...)" autocomplete="off" maxlength="80"><button id="b_xuat" class="nut">XUẤT KẾT QUẢ</button></div>
+  <div id="xuat_bao" class="mo"></div>
   <div class="tab" id="tab" style="margin-top:8px"><button data-t="kl" class="chon">KẾT LUẬN</button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button><button data-t="khac">ĐIỂM LƯU</button></div>
-  <div id="t_kl"><div id="kl"></div><div class="hang"><button id="b_chep" class="nut phu nho">Chép kết quả</button><button id="b_link" class="nut phu nho">Chép link điểm</button><span id="chep_bao" class="mo"></span></div></div>
+  <div id="t_kl"><div id="kl"></div></div>
   <div id="t_data" hidden><div id="bang_noc"></div>
     <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nóc riêng điểm ghim</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nóc gần BHX khác hơn</span><span><i style="background:#0b7a3e"></i>BHX có sẵn</span><span><i style="background:#d9680c"></i>Chuẩn bị mở</span></div>
   </div>
@@ -143,6 +151,7 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 </main>
 </div>
 <div id="cho" hidden>Đang đo...</div>
+<div id="xem" hidden><div class="xem-anh"><img id="xem_anh" alt="Phiếu đánh giá mặt bằng"></div><div class="xem-nut"><div id="xem_bao" class="mo"></div><div class="xem-hang"><button id="b_chiase" class="nut">Chia sẻ</button><button id="b_taianh" class="nut phu">Tải ảnh</button><button id="b_chepchu" class="nut phu">Chép tóm tắt</button><button id="b_dongxem" class="nut phu">Đóng</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
