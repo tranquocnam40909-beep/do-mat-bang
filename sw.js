@@ -1,5 +1,5 @@
 // Do luong mat bang. Doi BAN khi sua app de may nhan ban moi. O noc nha (n/*.bin) giu rieng, khong xoa khi doi BAN.
-var BAN = 'mb-20261203-1', NOC = 'mb-noc-1';
+var BAN = 'mb-20261203-2', NOC = 'mb-noc-1';
 var FILE = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install', function (e) {
@@ -20,7 +20,11 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   // con lai: co mang thi lay ban moi (du lieu shop cap nhat hang thang), mat mang thi dung ban trong may
+  //   mang CHAM (4G yeu) qua 3,5 giay ma trong may da co ban cu -> dung ban cu ngay, ban moi van tai tiep o nen cho lan mo sau (khong de man hinh trang)
   e.respondWith(caches.open(BAN).then(function (c) {
-    return fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(function () { return c.match(e.request, { ignoreSearch: true }); });
+    var cu = c.match(e.request, { ignoreSearch: true });
+    var mang = fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; });
+    var het = new Promise(function (xong) { setTimeout(xong, 3500); }).then(function () { return cu; }).then(function (x) { return x || mang; });
+    return Promise.race([mang.catch(function () { return cu; }), het]);
   }));
 });

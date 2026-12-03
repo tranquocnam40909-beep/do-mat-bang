@@ -20,15 +20,15 @@ body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-
 header { background: var(--xanh); color: #fff; padding: calc(7px + env(safe-area-inset-top, 0px)) 12px 7px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 header .tt { font-weight: 800; font-size: 15px; letter-spacing: .02em; }
 header .phu { font-size: 11.5px; opacity: .9; }
-main { max-width: 760px; margin: 0 auto; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; }
+main { max-width: 760px; margin: 0 auto; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); display: grid; gap: 8px; }
 .the { background: var(--trang); border: 1px solid var(--vien); border-radius: 12px; padding: 8px; min-width: 0; }
 h3 { margin: 10px 0 4px; font-size: 13.5px; }
 #bando { height: 34vh; min-height: 220px; max-height: 420px; border-radius: 9px; border: 1px solid var(--vien); z-index: 0; }
 .hang { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
 .hang input { flex: 1 1 0; min-width: 0; }
-input { font: inherit; padding: 8px 10px; border: 1px solid var(--vien); border-radius: 9px; background: #fff; color: var(--chu); }
+input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--vien); border-radius: 9px; background: #fff; color: var(--chu); }
 input:focus { outline: 2px solid var(--xanh); outline-offset: 1px; }
-.nut { font: inherit; font-weight: 700; border: 0; border-radius: 9px; padding: 8px 12px; background: var(--xanh); color: #fff; cursor: pointer; white-space: nowrap; }
+.nut { font: inherit; font-weight: 700; border: 0; border-radius: 9px; padding: 8px 12px; min-height: 40px; background: var(--xanh); color: #fff; cursor: pointer; white-space: nowrap; }
 .nut.phu { background: var(--xanh2); color: var(--xanh); }
 .nut.nho { padding: 6px 9px; font-size: 13px; }
 .nut:active { transform: translateY(1px); }
@@ -55,7 +55,7 @@ tr:last-child td { border-bottom: 0; }
 .o3 b { display: block; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .o3 span { display: block; font-size: 11px; color: var(--mo); line-height: 1.25; }
 .tab { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--nen); border-radius: 10px; padding: 3px; margin-bottom: 6px; }
-.tab button { font: inherit; font-size: 12.5px; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 2px; background: transparent; color: var(--mo); cursor: pointer; }
+.tab button { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 1px; min-height: 40px; white-space: nowrap; background: transparent; color: var(--mo); cursor: pointer; }
 .tab button.chon { background: var(--xanh); color: #fff; }
 ul { margin: 2px 0 0; padding-left: 17px; } li { margin: 2px 0; }
 details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xanh); cursor: pointer; font-size: 13.5px; }
@@ -69,13 +69,14 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 .nhan-vong { background: rgba(255,255,255,.88); border: 0; border-radius: 6px; font-size: 11px; line-height: 16px; font-weight: 700; color: #333; box-shadow: none; white-space: nowrap; text-align: center; }
 .chu-giai { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--mo); margin-top: 6px; }
 .chu-giai i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: -1px; }
-.sm-dong { display: flex; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--vien); }
+.sm-dong { display: flex; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--vien); }
 .sm-dong span { flex: 1; min-width: 0; }
 #cho { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); background: rgba(23,37,28,.9); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 9999; font-weight: 700; }
 @media (min-width: 900px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } #bando { height: 56vh; max-height: 640px; } }
 </style>
 </head>
 <body>
+<div id="dang_mo" class="khoa"><div class="mo">Đang mở...</div></div>
 <div id="khoa" class="khoa" hidden>
   <div class="hop">
     <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="13" fill="#0b7a3e"/><path d="M28 9c-8 0-14 6-14 13.6C14 32.5 28 47 28 47s14-14.5 14-24.4C42 15 36 9 28 9z" fill="#fff"/><path d="M20.5 23.5 28 17l7.5 6.5v7h-15z" fill="#0b7a3e"/></svg>
@@ -109,6 +110,7 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
     <div class="hang"><input id="o_ten" placeholder="Tên điểm đang ghim" autocomplete="off"><button id="b_luu" class="nut">Lưu điểm</button></div>
     <div id="ds_sm"></div>
     <details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details>
+    <div class="hang" style="margin-top:10px"><button id="b_thoat" class="nut phu nho">Thoát (xóa mã đã nhớ trên máy này)</button></div>
   </div>
 </section>
 </main>

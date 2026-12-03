@@ -1,6 +1,6 @@
 // CONG CU DO LUONG MAT BANG - BHX (03/12/2026). Chay hoan toan tren may nguoi dung: noc nha doc tu o n/*.bin, so shop tu d.bin (da khoa).
 'use strict';
-var DL = null, MUC = {}, O = {}, BD = null, GHIM = null, DIEM = null, KQ = null, LOP = {}, HIEN_NOC = true, VE_TINH = false;
+var DL = null, MUC = null, O = {}, BD = null, GHIM = null, DIEM = null, KQ = null, LOP = {}, HIEN_NOC = true, VE_TINH = false;
 var DEG = 6371008.8 * Math.PI / 180;   // met / do tren mat cau (giong ST_DISTANCE cua BigQuery)
 function $(i) { return document.getElementById(i); }
 function kc(a1, o1, a2, o2) { var x = (o2 - o1) * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = a2 - a1; return DEG * Math.sqrt(x * x + y * y); }
@@ -18,7 +18,7 @@ function xoa(k) { try { localStorage.removeItem(k); } catch (e) {} }
 // ---------- MO KHOA DU LIEU ----------
 function b64(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
 function ub64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-async function taiDbin() { var r = await fetch('d.bin', { cache: 'no-cache' }); if (!r.ok) throw new Error('khong tai duoc d.bin'); return new Uint8Array(await r.arrayBuffer()); }
+async function taiDbin() { var r = await fetch('d.bin', { cache: 'no-cache' }); if (!r.ok) throw new Error('Không tải được dữ liệu siêu thị'); return new Uint8Array(await r.arrayBuffer()); }
 async function giaiMa(b, khoa) {
   var p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(19, 31) }, khoa, b.slice(31));
   return JSON.parse(new TextDecoder().decode(p));
@@ -30,23 +30,27 @@ async function moBangMa(ma) {
   var khoa = await crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
   var d = await giaiMa(b, khoa); luu('mb_k', b64(bits)); return d;
 }
-async function moBangKhoaLuu() {
-  var s = doc('mb_k'); if (!s) return null;
-  try { var b = await taiDbin(); return await giaiMa(b, await crypto.subtle.importKey('raw', ub64(s), 'AES-GCM', false, ['decrypt'])); } catch (e) { return null; }
+async function moBangKhoaLuu() {   // tra du lieu | 'mang' (chua tai duoc d.bin) | 'doi' (khoa luu khong con mo duoc = ma da doi) | null (chua tung nhap ma)
+  var s = doc('mb_k'), b; if (!s) return null;
+  try { b = await taiDbin(); } catch (e) { return 'mang'; }
+  try { return await giaiMa(b, await crypto.subtle.importKey('raw', ub64(s), 'AES-GCM', false, ['decrypt'])); } catch (e) { xoa('mb_k'); return 'doi'; }
 }
 
 // ---------- NOC NHA ----------
-async function taiO(k) {
+function taiO(k) {   // nho luon LOI HUA dang tai: cac o tai song song, khong tai trung; loi thi bo de lan sau tai lai
   if (O[k] !== undefined) return O[k];
-  if (!(k in MUC)) return (O[k] = null);
-  var r = await fetch('n/' + k + '.bin'); if (!r.ok) throw new Error('khong tai duoc o noc nha ' + k);
-  var b = new Uint8Array(await r.arrayBuffer()), ix = new Int32Array(65536).fill(-1);
-  for (var j = 0; j < b.length;) { var c = b[j] << 8 | b[j + 1]; if (ix[c] < 0) ix[c] = j; j += 3 + b[j + 2]; }
-  return (O[k] = { b: b, ix: ix });
+  if (!(k in MUC)) return (O[k] = Promise.resolve(null));
+  return (O[k] = fetch('n/' + k + '.bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (a) {
+    var b = new Uint8Array(a), ix = new Int32Array(65536).fill(-1);
+    for (var j = 0; j < b.length;) { var c = b[j] << 8 | b[j + 1]; if (ix[c] < 0) ix[c] = j; j += 3 + b[j + 2]; }
+    return { b: b, ix: ix };
+  }).catch(function () { delete O[k]; throw new Error('Không tải được dữ liệu nóc nhà'); }));
 }
 async function nocQuanh(lat, lng, R) {
   var da = R / DEG, dn = R / (DEG * Math.cos(lat * Math.PI / 180)), la = [], ln = [];
   var x0 = Math.floor((lng - dn) * 5), x1 = Math.floor((lng + dn) * 5), y0 = Math.floor((lat - da) * 5), y1 = Math.floor((lat + da) * 5);
+  var tai = []; for (var ax = x0; ax <= x1; ax++) for (var ay = y0; ay <= y1; ay++) tai.push(taiO(ax + '_' + ay));
+  await Promise.all(tai);
   for (var bx = x0; bx <= x1; bx++) for (var by = y0; by <= y1; by++) {
     var o = await taiO(bx + '_' + by); if (!o) continue;
     var cx0 = Math.max(0, Math.floor(((lng - dn) * 5 - bx) * 256)), cx1 = Math.min(255, Math.floor(((lng + dn) * 5 - bx) * 256));
@@ -80,6 +84,7 @@ function uoc(c, x) { return Math.exp(c[0] + c[1] * Math.log(x + 1)); }
 function hang(v, x) { var n = 0; for (var i = 0; i < v.length; i++) if (v[i] < x) n++; return v.length ? n / v.length : 0; }
 async function phanTich(lat, lng, thue) {
   var m = DL.mh, V = DL.vung, trongVung = lng >= V[0] && lng <= V[2] && lat >= V[1] && lat <= V[3];
+  var a3 = 3000 / DEG, n3 = 3000 / (DEG * Math.cos(lat * Math.PI / 180)), ria = trongVung && (lng - n3 < V[0] || lng + n3 > V[2] || lat - a3 < V[1] || lat + a3 > V[3]);
   var B = tatCaBHX(), chinh = null;
   B.forEach(function (s) { s.d = kc(lat, lng, s.lat, s.lng); });
   B.sort(function (a, b) { return a.d - b.d; });
@@ -105,7 +110,7 @@ async function phanTich(lat, lng, thue) {
   var lcHien = B.filter(function (s) { return s.loai === 'co' && s.d <= 3000; }); if (lcHien.length < 3) lcHien = B.filter(function (s) { return s.loai === 'co'; }).slice(0, 3);
   lcHien = lcHien.slice(0, 8);
   var smGan = B.filter(function (s) { return s.loai === 'sm' && s.d <= 3000; });
-  return { lat: lat, lng: lng, thue: thue, trongVung: trongVung, chinh: chinh, n: n, r: r, b: b, gtb: gtb, g5: g5, dtN: dtN, gd: gd, lc: lcHien, smGan: smGan, gan1: B[0] || null,
+  return { lat: lat, lng: lng, thue: thue, trongVung: trongVung, ria: ria, chinh: chinh, n: n, r: r, b: b, gtb: gtb, g5: g5, dtN: dtN, gd: gd, lc: lcHien, smGan: smGan, gan1: B[0] || null,
            P: P, rg: rg, hang: [hang(m.pb.n500, n[0]), hang(m.pb.n1000, n[1]), hang(m.pb.n2000, n[2])], hangR: hang(m.pb.r500, r[0]), cu: uoc(m.cu500.c, r[0]) };
 }
 
@@ -128,19 +133,20 @@ function danhGia(k) {
     else if (g.d > 2000) gy.push('Vùng trắng: BHX gần nhất (' + g.ten + ') cách ' + met(g.d) + '.');
   }
   k.lc.concat(k.smGan).forEach(function (s) {
-    if (s.truoc > 50 && s.mat / s.truoc >= 0.2) rr.push('Lấy ' + pt(s.mat / s.truoc) + ' nóc riêng 1 km của ' + s.ten + (s.dt ? ' (đang bán ' + so(s.dt, 1) + ' tr / ngày)' : '') + '.');
+    if (!k.chinh && s.truoc > 50 && s.mat / s.truoc >= 0.2) rr.push('Lấy ' + pt(s.mat / s.truoc) + ' nóc riêng 1 km của ' + s.ten + (s.dt ? ' (đang bán ' + so(s.dt, 1) + ' tr / ngày)' : '') + '.');
   });
   if (k.n[1] > 0 && k.r[1] / k.n[1] < 0.5) rr.push('Chỉ ' + pt(k.r[1] / k.n[1]) + ' nóc nhà trong 1 km là nóc riêng.');
   if (k.r[0] < m.tre.r500[0]) rr.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thấp hơn 90% shop mới của miền.');
   else if (k.r[0] < m.tre.r500[1]) ly.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thuộc nhóm 25% thấp của shop mới.');
   else if (k.r[0] >= m.tre.r500[3]) gy.push('Nóc riêng 500 m (' + so(k.r[0]) + ') thuộc nhóm 25% cao của shop mới.');
-  if (!k.trongVung) rr.push('Điểm ghim nằm ngoài vùng có dữ liệu nóc nhà.');
+  if (!k.trongVung) { muc = ['xam', 'NGOÀI VÙNG DỮ LIỆU']; cau = 'Điểm ghim nằm ngoài vùng có dữ liệu nóc nhà nên không ước được bill và doanh thu.'; }
   else if (k.n[2] < 300) ly.push('Nóc nhà 2 km rất thưa (' + so(k.n[2]) + '): kiểm lại vị trí ghim hoặc xem lớp vệ tinh.');
+  if (k.ria) ly.push('Điểm ghim sát mép vùng dữ liệu: một phần vòng 3 km chưa có nóc nhà.');
   var manh = k.lc.filter(function (s) { return s.d <= 2500 && s.bill >= m.cu.bill[2]; })[0];
   if (manh) gy.push(manh.ten + ' cách ' + met(manh.d) + ' đang chạy ' + so(manh.bill) + ' bill / ngày (nhóm cao): có dư địa giãn tải.');
   ly.push('Shop trên 2 năm cùng mức nóc riêng đang chạy khoảng ' + so(k.cu) + ' bill / ngày (tham chiếu, không phải dự báo).');
   if (DL.thieu_toa_do) ly.push('Còn ' + DL.thieu_toa_do + ' shop đang bán chưa có tọa độ: quanh các shop đó chưa tính chia khách.');
-  ly.push('Sai số giữa của doanh thu ước ' + pt(m.dt.sai) + '. Cần khảo sát thực địa trước khi chốt.');
+  ly.push('Sai số trung vị của doanh thu ước ' + pt(m.dt.sai) + '. Cần khảo sát thực địa trước khi chốt.');
   return { muc: muc, cau: cau, rr: rr, ly: ly, gy: gy };
 }
 
@@ -155,10 +161,10 @@ function hien(k) {
   // tom tat: nhan danh gia + 3 so chinh
   $('tom').innerHTML = '<div class="huy ' + dg.muc[0] + '">' + dg.muc[1] + '<small>' + dg.cau + '</small></div>'
     + '<div class="o3"><div><b>' + tien(g3.dt) + '</b><span>Doanh thu / tháng, năm 2<br>' + khoang(g3.thap, g3.cao) + '</span></div>'
-    + '<div><b class="' + mauTl(g3.tl) + '">' + (g3.tl == null ? '-' : pt(g3.tl)) + '</b><span>Giá thuê / doanh thu<br>ngưỡng ' + pt(ng) + '</span></div>'
-    + '<div><b>' + tien(g3.dt * ng) + '</b><span>Thuê tối đa đạt ' + pt(ng) + '<br>thận trọng ' + tien(g3.thap * ng) + '</span></div></div>';
+    + '<div><b class="' + mauTl(g3.tl) + '">' + (g3.tl == null ? '-' : pt(g3.tl)) + '</b><span>Thuê / doanh thu<br>ngưỡng ' + pt(ng) + '</span></div>'
+    + '<div><b>' + tien(g3.dt * ng) + '</b><span>Thuê tối đa để đạt ' + pt(ng) + '<br>thận trọng ' + tien(g3.thap * ng) + '</span></div></div>';
   // KET LUAN
-  var c = '<div class="cuon"><table><thead><tr><th>Doanh thu dự kiến</th><th>Bill<small>/ ngày</small></th><th>Doanh thu<small>/ tháng</small></th><th>Thuê<small>/ doanh thu</small></th></tr></thead><tbody>';
+  var c = '<div class="cuon"><table><thead><tr><th>Giai đoạn</th><th>Bill<small>/ ngày</small></th><th>Doanh thu<small>/ tháng</small></th><th>Thuê<small>/ doanh thu</small></th></tr></thead><tbody>';
   k.gd.forEach(function (g, i) {
     c += '<tr' + (i === 2 ? ' class="dam"' : '') + '><td>' + g.ten.replace(/ \(.*/, '') + '</td><td>' + so(g.bill) + '</td><td>' + tien(g.dt) + '</td><td class="' + mauTl(g.tl) + '">' + (g.tl == null ? '-' : pt(g.tl)) + '</td></tr>';
   });
@@ -185,9 +191,13 @@ function hien(k) {
   });
   k.smGan.forEach(function (s) { t += '<tr><td>' + met(s.d) + '</td><td>' + esc(s.ten) + '<small>chuẩn bị mở' + (s.truoc > 50 ? ' · bị chia ' + pt(s.mat / s.truoc) + ' nóc riêng' : '') + '</small></td><td>-</td><td>-</td><td>-</td></tr>'; });
   var du = k.lc.slice(0, 6).filter(function (s) { return s.nd >= 28; });
-  if (du.length >= 2) t += '<tr class="dam"><td colspan="2">Mẫu số chung (' + du.length + ' shop)</td><td>' + so(giua(du.map(function (s) { return s.dt; })), 1) + '</td><td>' + so(giua(du.map(function (s) { return s.bill; }))) + '</td><td>' + so(giua(du.map(function (s) { return s.gtb; })), 1) + '</td></tr>';
+  if (du.length >= 2) t += '<tr class="dam"><td colspan="2">Mẫu số chung (trung vị ' + du.length + ' shop)</td><td>' + so(giua(du.map(function (s) { return s.dt; })), 1) + '</td><td>' + so(giua(du.map(function (s) { return s.bill; }))) + '</td><td>' + so(giua(du.map(function (s) { return s.gtb; })), 1) + '</td></tr>';
   t += '</tbody></table></div><div class="mo" style="margin-top:5px">Số thật tháng ' + DL.thang + '. ' + (k.gan1 ? 'BHX gần nhất cách ' + met(k.gan1.d) + '; trung vị shop mới của miền ' + met(m.tre.gan) + '.' : '') + '</div>';
   $('bang_lc').innerHTML = t;
+  if (!k.trongVung) {   // ngoai vung: khong hien so uoc (tinh voi 0 noc la sai)
+    $('tom').innerHTML = '<div class="huy xam">' + dg.muc[1] + '<small>' + dg.cau + '</small></div>';
+    $('kl').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này. Vẫn xem được shop lân cận ở thẻ LÂN CẬN.</div>'; $('bang_noc').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này.</div>';
+  }
 }
 function thangNam(s) { return s && s.length >= 7 ? s.slice(5, 7) + '/' + s.slice(0, 4) : '?'; }
 function banChep(k) {
@@ -195,7 +205,7 @@ function banChep(k) {
   L.push('ĐO LƯỜNG MẶT BẰNG - ' + k.lat.toFixed(6) + ', ' + k.lng.toFixed(6));
   L.push('Nóc nhà 500 m / 1 km / 2 km: ' + k.n.map(function (x) { return so(x); }).join(' / ') + ' (riêng: ' + k.r.map(function (x) { return so(x); }).join(' / ') + ')');
   k.gd.forEach(function (g) { L.push(g.ten + ': ' + so(g.bill) + ' bill / ngày, doanh thu ' + tien(g.dt) + ' / tháng (' + khoang(g.thap, g.cao) + ')' + (g.tl == null ? '' : ', thuê / DT ' + pt(g.tl))); });
-  if (k.thue > 0) L.push('Giá thuê: ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng. Thuê tối đa đạt ' + pt(DL.nguong) + ': ' + tien(k.gd[2].dt * DL.nguong) + '.');
+  if (k.thue > 0) L.push('Giá thuê: ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng. Thuê tối đa để đạt ' + pt(DL.nguong) + ': ' + tien(k.gd[2].dt * DL.nguong) + '.');
   L.push('Đánh giá: ' + dg.muc[1] + '. ' + dg.cau);
   if (k.lc.length) L.push('Shop lân cận: ' + k.lc.slice(0, 4).map(function (s) { return s.ten + ' ' + met(s.d) + ' (' + so(s.dt, 1) + ' tr, ' + so(s.bill) + ' bill, GTB ' + so(s.gtb, 1) + ')'; }).join('; '));
   if (dg.rr.length) L.push('Rủi ro: ' + dg.rr.join(' '));
@@ -264,13 +274,22 @@ async function datDiem(lat, lng, giuKhung) {
   $('td_hien').textContent = 'Điểm ghim: ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
   await chay();
 }
+function docThue() {   // trieu / thang. Go theo DONG (45000000, 45.000.000) hoac NGHIN (45000) thi tu doi ve trieu va SUA LAI o nhap cho nguoi dung thay
+  var s = String($('o_thue').value).replace(/\s/g, ''), v;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) v = +s.replace(/[.,]/g, ''); else v = parseFloat(s.replace(',', '.'));
+  if (!(v > 0)) return 0;
+  if (v >= 1000) { v = Math.round(v / (v >= 100000 ? 1e5 : 100)) / 10; $('o_thue').value = String(v).replace('.', ','); }
+  return v;
+}
+async function taiMucLuc() { MUC = await (await fetch('n/muc_luc.json', { cache: 'no-cache' })).json(); }
 async function chay() {
   if (!DIEM) return; var lan = ++DANG; $('cho').hidden = false;
   try {
-    var thue = parseFloat(String($('o_thue').value).replace(/\s/g, '').replace(',', '.')); if (!(thue > 0)) thue = 0;
+    if (!MUC) { try { await taiMucLuc(); } catch (e) { MUC = null; throw new Error('Chưa tải được dữ liệu nóc nhà'); } }
+    var thue = docThue();
     var k = await phanTich(DIEM.lat, DIEM.lng, thue); if (lan !== DANG) return;
     var dau = !KQ; KQ = k; LOP.noc.dat(k.P, k.rg); hien(k); if (dau) chonTab('kl');
-  } catch (e) { $('td_hien').textContent = 'Lỗi khi đo: ' + (e && e.message || e) + '. Kiểm tra mạng rồi thử lại.'; }
+  } catch (e) { if (lan !== DANG) return; $('td_hien').textContent = 'Lỗi khi đo: ' + (e && e.message || e) + '. Kiểm tra mạng rồi thử lại.'; }
   finally { if (lan === DANG) $('cho').hidden = true; }
 }
 function docToaDo(s) {
@@ -302,10 +321,10 @@ function veCachTinh() {
   var m = DL.mh;
   $('cachtinh').innerHTML = '<ul>' + [
     'Nóc nhà: đếm các công trình từ 20 m² trở lên trong bộ Overture Maps (gộp Microsoft, Google, OpenStreetMap; nhận dạng từ ảnh vệ tinh). Khu mới xây có thể thiếu; 1 nóc không phải lúc nào cũng là 1 hộ (dãy trọ, chung cư, kho xưởng).',
-    'Nóc nhà riêng: nóc nhà mà điểm ghim gần hơn mọi BHX có sẵn và điểm chuẩn bị mở.',
-    'Lượt bill: khớp trên ' + m.so_tre + ' shop của miền mở dưới 24 tháng (số thật tháng ' + DL.thang + ', trung vị ' + so(m.tre.bill[1]) + ' bill / ngày). Mật độ nóc nhà chỉ giải thích một phần nhỏ: nóc riêng 500 m tăng gấp đôi thì bill tăng khoảng ' + so((Math.pow(2, m.b500.c[1]) - 1) * 100) + '%. Sai số giữa ' + pt(m.b500.sai) + '.',
+    'Nóc riêng: nóc nhà mà điểm ghim gần hơn mọi BHX có sẵn và điểm chuẩn bị mở.',
+    'Lượt bill: khớp trên ' + m.so_tre + ' shop của miền mở dưới 24 tháng (số thật tháng ' + DL.thang + ', trung vị ' + so(m.tre.bill[1]) + ' bill / ngày). Mật độ nóc nhà chỉ giải thích một phần nhỏ: nóc riêng 500 m tăng gấp đôi thì bill tăng khoảng ' + so((Math.pow(2, m.b500.c[1]) - 1) * 100) + '%. Sai số trung vị ' + pt(m.b500.sai) + '.',
     'Giai đoạn: theo đường tăng trưởng thật của shop mở từ 2025: tháng 1 - 3 bằng ' + pt(m.gd.t1_3) + ', tháng 4 - 12 bằng ' + pt(m.gd.t4_12) + ' mức tháng 13 - 24 (trung vị ' + so(m.gd.bill[0]) + ' / ' + so(m.gd.bill[1]) + ' / ' + so(m.gd.bill[2]) + ' bill).',
-    'GTB: theo 5 shop gần nhất và mật độ 1 km; sai số giữa ' + pt(m.gtb.sai) + '.',
+    'GTB: theo 5 shop gần nhất và mật độ 1 km; sai số trung vị ' + pt(m.gtb.sai) + '.',
     'Doanh thu = lượt bill x GTB x 30 ngày. Khoảng thường gặp: x' + so(m.dt.q[1], 2) + ' đến x' + so(m.dt.q[2], 2) + ' (một nửa số shop); khoảng rộng: x' + so(m.dt.q[0], 2) + ' đến x' + so(m.dt.q[3], 2) + ' (8 / 10 shop).',
     'Shop trên 24 tháng (' + m.so_cu + ' shop) chạy trung vị ' + so(m.cu.bill[1]) + ' bill / ngày, nhưng phần lớn đã mở trên 4 năm ở vị trí chọn trước: không dùng để dự phóng shop mới.',
     'Ngưỡng hiệu quả: giá thuê / doanh thu năm 2 không quá ' + pt(DL.nguong) + '.',
@@ -317,7 +336,7 @@ function veCachTinh() {
 async function vao(d) {
   DL = d; $('khoa').hidden = true; $('app').hidden = false;
   $('phu').textContent = 'Bách Hóa Xanh · ' + DL.st.length + ' shop · số tháng ' + DL.thang;
-  try { MUC = await (await fetch('n/muc_luc.json', { cache: 'no-cache' })).json(); } catch (e) { MUC = {}; $('td_hien').textContent = 'Không tải được mục lục nóc nhà. Kiểm tra mạng rồi mở lại.'; }
+  try { await taiMucLuc(); } catch (e) { MUC = null; }   // loi mang: lan do dau se tai lai va bao ro
   taoBanDo(); veDsLuu(); veCachTinh(); $('s_kq').hidden = false; chonTab('khac');
   $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, bấm "Vị trí của tôi" hoặc dán tọa độ để đo.</div>';
   var h = docToaDo(location.hash); if (h && h !== 'link') { var t = (location.hash.match(/,t=([\d.]+)/) || [])[1]; if (t) $('o_thue').value = t; datDiem(h[0], h[1]); }
@@ -344,6 +363,7 @@ function ganSuKien() {
   $('b_noc').onclick = function () { HIEN_NOC = !HIEN_NOC; this.textContent = HIEN_NOC ? 'Ẩn nóc nhà' : 'Hiện nóc nhà'; LOP.noc._ve(); };
   var cho = null; $('o_thue').oninput = function () { clearTimeout(cho); cho = setTimeout(chay, 500); };
   $('b_luu').onclick = luuDiem;
+  $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
   [].forEach.call($('tab').children, function (b) { b.onclick = function () { chonTab(b.getAttribute('data-t')); }; });
   function chep(s, bao) {
     var xong = function () { $('chep_bao').textContent = bao; setTimeout(function () { $('chep_bao').textContent = ''; }, 2500); };
@@ -355,6 +375,7 @@ function ganSuKien() {
 (async function () {
   ganSuKien();
   if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-  var d = await moBangKhoaLuu();
-  if (d) vao(d); else { $('khoa').hidden = false; $('ma').focus(); }
+  var d = await moBangKhoaLuu(); $('dang_mo').hidden = true;
+  if (d && typeof d === 'object') vao(d);
+  else { $('khoa').hidden = false; $('loi_ma').textContent = d === 'doi' ? 'Mã truy cập đã đổi, nhập mã mới.' : d === 'mang' ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi nhập lại mã.' : ''; $('ma').focus(); }
 })();
