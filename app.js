@@ -508,8 +508,11 @@ async function vePhieu(k, ghiChu, hc) {
   function muc(t) { y += 24; chu(t, LE, y, 13, '#0b7a3e', true); y += 7; g.fillStyle = '#0b7a3e'; g.fillRect(LE, y, RONG, 1.5); y += 1; }
   // 1) dau phieu: co so tinh nam o day (phieu khong co chu duoi chan)
   var n = new Date(), hai = function (x) { return (x < 10 ? '0' : '') + x; }, ngay = hai(n.getDate()) + '/' + hai(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + hai(n.getHours()) + ':' + hai(n.getMinutes());
-  var td = k.lat.toFixed(6) + ', ' + k.lng.toFixed(6), cao1 = ghiChu ? 112 : 92, nh = k.nh;
-  hop(0, 0, W, cao1, '#0b7a3e'); chu('ĐÁNH GIÁ MẶT BẰNG', LE, 30, 20, '#fff', true); chu(ngay, R, 30, 12, 'rgba(255,255,255,.9)', false, 'right'); y = 52;
+  var td = k.lat.toFixed(6) + ', ' + k.lng.toFixed(6), cao1 = ghiChu ? 116 : 96, nh = k.nh;
+  hop(0, 0, W, cao1, '#0b7a3e');
+  var lgo = await new Promise(function (ok) { var i = new Image(), t = setTimeout(function () { ok(null); }, 4000); i.onload = function () { clearTimeout(t); ok(i); }; i.onerror = function () { clearTimeout(t); ok(null); }; i.src = 'icon-192.png'; });   // logo cung goc voi app: ve len canvas khong bi khoa xuat
+  var xT = LE; if (lgo) { g.save(); g.beginPath(); if (g.roundRect) g.roundRect(LE, 9, 30, 30, 7); else g.rect(LE, 9, 30, 30); g.clip(); g.drawImage(lgo, LE, 9, 30, 30); g.restore(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); if (g.roundRect) g.roundRect(LE + 0.5, 9.5, 29, 29, 6.5); else g.rect(LE + 0.5, 9.5, 29, 29); g.stroke(); xT = LE + 38; }
+  chu('ĐÁNH GIÁ MẶT BẰNG', xT, 31, 20, '#fff', true); chu('Soi Điểm · ' + ngay, R, 30, 11.5, 'rgba(255,255,255,.9)', false, 'right'); y = 56;
   if (ghiChu) { chu(cat(ghiChu, RONG, 15, true), LE, y, 15, '#fff', true); y += 20; }
   chu(cat((hc ? hc + ' · ' : '') + td, RONG, 12.5, !ghiChu), LE, y, 12.5, '#fff', !ghiChu); y += 19;
   chu(cat('Theo số thật tháng ' + DL.thang + ' của ' + nh.so + ' shop mới mở ' + tenNhom(nh), RONG, 11, false), LE, y, 11, 'rgba(255,255,255,.88)'); y = cao1 + 10;
@@ -588,7 +591,7 @@ async function xuatKetQua() {
 function taiAnhVe() { if (!ANH_XUAT) return; if (navigator.standalone) { $('xem_bao').textContent = 'Nhấn giữ vào ảnh rồi chọn Lưu vào Ảnh.'; return; } var a = document.createElement('a'); a.href = ANH_XUAT.url; a.download = ANH_XUAT.ten; document.body.appendChild(a); a.click(); a.remove(); $('xem_bao').textContent = 'Đã tải ảnh về máy: ' + ANH_XUAT.ten; }
 async function chiaSeAnh() {
   if (!ANH_XUAT) return;
-  if (navigator.canShare && navigator.canShare({ files: [ANH_XUAT.tep] })) { try { await navigator.share({ files: [ANH_XUAT.tep], title: 'Đánh giá mặt bằng', text: ANH_XUAT.loi }); } catch (e) { if (e && e.name !== 'AbortError') $('xem_bao').textContent = 'Chưa chia sẻ được: bấm Tải ảnh rồi gửi từ thư viện ảnh.'; } }
+  if (navigator.canShare && navigator.canShare({ files: [ANH_XUAT.tep] })) { try { await navigator.share({ files: [ANH_XUAT.tep], title: 'Soi Điểm - đánh giá mặt bằng', text: ANH_XUAT.loi }); } catch (e) { if (e && e.name !== 'AbortError') $('xem_bao').textContent = 'Chưa chia sẻ được: bấm Tải ảnh rồi gửi từ thư viện ảnh.'; } }
   else taiAnhVe();
 }
 
