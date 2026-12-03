@@ -354,7 +354,10 @@ function ganSuKien() {
       var link = (s.match(/https?:\/\/\S+/) || [''])[0]; r = null;
       if (!DL.gm || !DL.gm.url) { $('td_hien').textContent = 'Link rút gọn không chứa tọa độ. ' + HD; return; }
       $('td_hien').textContent = 'Đang đọc link Google Maps...';
-      try { var kq = await (await fetch(DL.gm.url + '?k=' + encodeURIComponent(DL.gm.k) + '&u=' + encodeURIComponent(link))).json(); if (kq && kq.lat) r = [kq.lat, kq.lng]; } catch (e) {}
+      var kq = null; try { kq = await (await fetch(DL.gm.url + '?k=' + encodeURIComponent(DL.gm.k) + '&u=' + encodeURIComponent(link))).json(); if (kq && kq.lat) r = [kq.lat, kq.lng]; } catch (e) {}
+      if (!r && kq && kq.gan) {   // dia diem co ten: Google chi cho vi tri gan dung -> dua ban do toi do, nguoi dung cham dung diem
+        BD.setView(kq.gan, 15, { animate: false }); $('td_hien').textContent = 'Link này là địa điểm có tên, Google không kèm tọa độ. Bản đồ đã chuyển tới gần đó (có thể lệch vài km): chạm đúng vị trí để ghim. Muốn chính xác: trong Google Maps nhấn giữ để thả ghim rồi chia sẻ link đó.'; return;
+      }
       if (!r) { $('td_hien').textContent = 'Chưa đọc được tọa độ từ link này. ' + HD; return; }
     }
     if (!r) { $('td_hien').textContent = 'Chưa đọc được tọa độ. Ví dụ: 10.034512, 105.786734'; return; }

@@ -1,5 +1,5 @@
 // Do luong mat bang. Doi BAN khi sua app de may nhan ban moi. O noc nha (n/*.bin) giu rieng, khong xoa khi doi BAN.
-var BAN = 'mb-20261203-3', NOC = 'mb-noc-1';
+var BAN = 'mb-20261203-4', NOC = 'mb-noc-1';
 var FILE = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install', function (e) {
