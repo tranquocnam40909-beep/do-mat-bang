@@ -151,8 +151,13 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 </main>
 </div>
 <div id="cho" hidden>Đang đo...</div>
+<span hidden><button id="b_chep"></button><button id="b_link"></button><span id="chep_bao"></span></span>
 <div id="xem" hidden><div class="xem-anh"><img id="xem_anh" alt="Phiếu đánh giá mặt bằng"></div><div class="xem-nut"><div id="xem_bao" class="mo"></div><div class="xem-hang"><button id="b_chiase" class="nut">Chia sẻ</button><button id="b_taianh" class="nut phu">Tải ảnh</button><button id="b_chepchu" class="nut phu">Chép tóm tắt</button><button id="b_dongxem" class="nut phu">Đóng</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
-<script src="app.js"></script>
+<script>
+// Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
+setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
+</script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
