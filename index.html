@@ -75,7 +75,7 @@ tr:last-child td { border-bottom: 0; }
 .o3 > div { background: var(--nen); border-radius: 9px; padding: 6px 4px; text-align: center; min-width: 0; }
 .o3 b { display: block; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .o3 span { display: block; font-size: 11px; color: var(--mo); line-height: 1.25; }
-.tab { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--nen); border-radius: 10px; padding: 3px; margin-bottom: 6px; }
+.tab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--nen); border-radius: 10px; padding: 3px; margin-bottom: 6px; }
 .tab button { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 1px; min-height: 40px; white-space: nowrap; background: transparent; color: var(--mo); cursor: pointer; }
 .tab button.chon { background: var(--xanh); color: #fff; }
 ul { margin: 2px 0 0; padding-left: 17px; } li { margin: 2px 0; }
@@ -92,8 +92,6 @@ details { margin-top: 8px; } details summary { font-weight: 700; color: var(--xa
 .nhan-vong { background: rgba(255,255,255,.88); border: 0; border-radius: 6px; font-size: 11px; line-height: 16px; font-weight: 700; color: #333; box-shadow: none; white-space: nowrap; text-align: center; }
 .chu-giai { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--mo); margin-top: 6px; }
 .chu-giai i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: -1px; }
-.sm-dong { display: flex; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--vien); }
-.sm-dong span { flex: 1; min-width: 0; }
 #xuat_bao:empty, #xem_bao:empty { display: none; } #xuat_bao { margin-top: 4px; } #xem_bao { margin-bottom: 6px; }
 #xem { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9000; background: rgba(23,37,28,.94); display: flex; flex-direction: column; }
 .xem-anh { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; }
@@ -141,17 +139,12 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
   <div class="diem"><span id="td_hien"></span> <a id="b_gg" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
 </section>
 <section class="the" id="s_kq" hidden>
-  <div class="tab" id="tab"><button data-t="kl" class="chon">KẾT LUẬN<i id="cham"></i></button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button><button data-t="khac">SẮP MỞ</button></div>
+  <div class="tab" id="tab"><button data-t="kl" class="chon">KẾT LUẬN<i id="cham"></i></button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button></div>
   <div id="t_kl"><div id="tom"></div><div id="kl"></div><details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details></div>
   <div id="t_data" hidden><div id="bang_noc"></div>
-    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span><i style="background:#d9680c"></i>Sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
+    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span id="cg_sm" hidden><i style="background:#d9680c"></i>Sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
   </div>
   <div id="t_lc" hidden><div id="bang_lc"></div></div>
-  <div id="t_khac" hidden>
-    <div class="mo">Lưu lại các điểm định mở. Khi đo điểm khác, app tính các điểm này như một BHX đã có, để hai shop không giẫm chân nhau. Chỉ lưu trên máy này.</div>
-    <div class="hang"><input id="o_ten" placeholder="Tên điểm đang ghim" autocomplete="off"><button id="b_luu" class="nut">Lưu điểm</button></div>
-    <div id="ds_sm"></div>
-  </div>
   <div class="xuat" id="xuat_khung">
     <div class="mo">Điền tên mặt bằng, ghi chú rồi xuất ảnh kết quả</div>
     <div class="hang"><input id="o_ghichu" placeholder="Tên mặt bằng, ghi chú (diện tích, mặt tiền...)" autocomplete="off" maxlength="80"><button id="b_xuat" class="nut">XUẤT KẾT QUẢ</button></div>
@@ -162,13 +155,13 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 </main>
 </div>
 <div id="cho" hidden>Đang đo...</div>
-<span hidden><button id="b_chep"></button><button id="b_link"></button><span id="chep_bao"></span></span>
+<span hidden><button id="b_chep"></button><button id="b_link"></button><span id="chep_bao"></span><span id="t_khac"></span><input id="o_ten"><button id="b_luu"></button><span id="ds_sm"></span></span>
 <div id="xem" hidden><div class="xem-anh"><img id="xem_anh" alt="Phiếu đánh giá mặt bằng"></div><div class="xem-nut"><div id="xem_bao" class="mo"></div><div class="xem-hang"><button id="b_chiase" class="nut">Chia sẻ</button><button id="b_taianh" class="nut phu">Tải ảnh</button><button id="b_chepchu" class="nut phu">Chép tóm tắt</button><button id="b_dongxem" class="nut phu">Đóng</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script>
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

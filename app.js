@@ -71,11 +71,9 @@ async function nocQuanh(lat, lng, R) {
 }
 
 // ---------- DANH SACH BHX: co san + chuan bi mo ----------
-function dsLuu() { try { return JSON.parse(doc('mb_sm') || '[]'); } catch (e) { return []; } }
 function tatCaBHX() {
   var a = DL.st.map(function (s) { return { ma: s[0], ten: s[1], lat: s[2], lng: s[3], kt: s[4], nd: s[5], bill: s[6], dt: s[7], gtb: s[8], loai: 'co' }; });
   (DL.sm || []).forEach(function (s) { a.push({ ma: s[0] || '', ten: s[1], lat: s[2], lng: s[3], loai: 'sm' }); });
-  dsLuu().forEach(function (s) { a.push({ ma: '', ten: s.ten, lat: s.lat, lng: s.lng, loai: 'sm', rieng: true }); });
   return a;
 }
 
@@ -175,7 +173,7 @@ function danhGia(k) {
 // ---------- HIEN KET QUA ----------
 function mauTl(t) { var ng = DL.nguong; return t == null ? '' : t <= ng ? 'c-xanh' : t <= ng * 1.25 ? 'c-vang' : t <= ng * 1.6 ? 'c-cam' : 'c-do'; }
 function chonTab(t) {
-  ['kl', 'data', 'lc', 'khac'].forEach(function (x) { $('t_' + x).hidden = x !== t; });
+  ['kl', 'data', 'lc'].forEach(function (x) { $('t_' + x).hidden = x !== t; });
   [].forEach.call($('tab').children, function (b) { b.className = b.getAttribute('data-t') === t ? 'chon' : ''; });
 }
 function dauThue() { var o = $('o_thue'); if (o && o.parentNode) o.parentNode.classList.toggle('thieu', !String(o.value).trim()); }   // chua nhap gia thue: vien cam cho de thay
@@ -358,19 +356,6 @@ async function hanhChinh(lat, lng) {
   return null;
 }
 
-// ---------- DIEM CHUAN BI MO (luu tren may) ----------
-function veDsLuu() {
-  var a = dsLuu(), h = '';
-  (DL.sm || []).forEach(function (s) { h += '<div class="sm-dong"><span><b>' + esc(s[1]) + '</b><br><small class="mo">danh sách chung · ' + s[2].toFixed(5) + ', ' + s[3].toFixed(5) + '</small></span><button class="nut phu nho" onclick="datDiem(' + s[2] + ',' + s[3] + ')">Đo</button></div>'; });
-  a.forEach(function (s, i) { h += '<div class="sm-dong"><span><b>' + esc(s.ten) + '</b><br><small class="mo">' + s.lat.toFixed(5) + ', ' + s.lng.toFixed(5) + '</small></span><button class="nut phu nho" onclick="datDiem(' + s.lat + ',' + s.lng + ')">Đo</button><button class="nut phu nho" onclick="xoaLuu(' + i + ')">Xóa</button></div>'; });
-  $('ds_sm').innerHTML = h || '<div class="mo" style="margin-top:8px">Chưa có điểm nào.</div>';
-}
-function xoaLuu(i) { var a = dsLuu(); if (!a[i] || !confirm('Xóa điểm "' + a[i].ten + '"?')) return; a.splice(i, 1); luu('mb_sm', JSON.stringify(a)); veDsLuu(); veShop(); chay(); }
-function luuDiem() {
-  var ten = $('o_ten').value.trim(); if (!DIEM) { alert('Chưa ghim điểm nào.'); return; } if (!ten) { alert('Nhập tên điểm trước khi lưu.'); $('o_ten').focus(); return; }
-  var a = dsLuu(); a.push({ ten: ten, lat: +DIEM.lat.toFixed(6), lng: +DIEM.lng.toFixed(6) }); luu('mb_sm', JSON.stringify(a)); $('o_ten').value = ''; veDsLuu(); veShop(); chay();
-}
-
 // ---------- GHI CHU CACH TINH ----------
 function veCachTinh() {
   var m = DL.mh, mo = DL.moi, f = (mo && mo.gd) || m.gd, ng = pt(DL.nguong);
@@ -390,12 +375,19 @@ function veCachTinh() {
 }
 
 // ---------- KHOI DONG ----------
+// Ban 10 bo phan tu luu diem SAP MO tren may (moi may mot danh sach rieng, nguoi khac khong thay). Diem sap mo chi con di theo danh sach chung DL.sm.
+function donLuuCu() {
+  xoa('mb_sm');   // diem tu luu cua ban cu: bo, khong de no am tham lam lech ket qua
+  var cu = document.querySelector('#tab [data-t="khac"]'); if (cu) cu.parentNode.removeChild(cu);   // index ban 9 con trong bo dem: go nut tab cu
+  $('tab').style.gridTemplateColumns = 'repeat(' + $('tab').children.length + ', 1fr)';
+  if ($('cg_sm')) $('cg_sm').hidden = !(DL.sm || []).length;
+}
 async function vao(d) {
   if (!window.L) { var e0 = new Error('Chưa tải được bản đồ. Kiểm tra mạng rồi tải lại trang.'); e0.banDo = true; throw e0; }
   DL = d; $('khoa').hidden = true; $('app').hidden = false;
   $('phu').textContent = 'Bách Hóa Xanh · ' + DL.st.length + ' shop · số tháng ' + DL.thang;
   try { await taiMucLuc(); } catch (e) { MUC = null; }   // loi mang: lan do dau se tai lai va bao ro
-  taoBanDo(); veDsLuu(); veCachTinh(); $('s_kq').hidden = false; chonTab('kl'); dauThue(); if ($('xuat_khung')) $('xuat_khung').hidden = true;
+  donLuuCu(); taoBanDo(); veCachTinh(); $('s_kq').hidden = false; chonTab('kl'); dauThue(); if ($('xuat_khung')) $('xuat_khung').hidden = true;
   $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, dán link Google Maps hoặc bấm "Lấy vị trí hiện tại" để đo. Nhớ nhập giá thuê.</div>';
   var h = docToaDo(location.hash); if (h && h !== 'link') { var t = (location.hash.match(/,t=([\d.]+)/) || [])[1]; if (t) $('o_thue').value = t; datDiem(h[0], h[1]); }
 }
@@ -436,7 +428,6 @@ function ganSuKien() {
   $('o_td').addEventListener('input', hienXoa);
   $('b_xoa').onclick = function () { $('o_td').value = ''; hienXoa(); $('o_td').focus(); };
   $('o_thue').oninput = function () { dauThue(); clearTimeout(CHO_THUE); CHO_THUE = setTimeout(function () { CHO_THUE = null; chay(); }, 500); };
-  $('b_luu').onclick = luuDiem;
   $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
   [].forEach.call($('tab').children, function (b) { b.onclick = function () { chonTab(b.getAttribute('data-t')); }; });
   function chep(s, bao) {
@@ -527,7 +518,7 @@ async function vePhieu(k, ghiChu, hc) {
   y += 70 + 10;
   // 4) ban do
   await veBanDo(g, LE, y, RONG, 452, k); y += 452 + 15;
-  var xg = LE; [['#e4572e', 'Nhà gần điểm này'], ['#506272', 'Nhà gần BHX khác'], ['#0b7a3e', 'BHX đang bán'], ['#d9680c', 'Sắp mở'], ['#8a8f8c', 'Đã ngưng']].forEach(function (a) { g.fillStyle = a[0]; g.fillRect(xg, y - 8, 8, 8); chu(a[1], xg + 11, y, 10.5, MO); xg += 11 + g.measureText(a[1]).width + 12; });
+  var xg = LE; [['#e4572e', 'Nhà gần điểm này'], ['#506272', 'Nhà gần BHX khác'], ['#0b7a3e', 'BHX đang bán'], ['#d9680c', 'Sắp mở'], ['#8a8f8c', 'Đã ngưng']].filter(function (a) { return a[1] !== 'Sắp mở' || (DL.sm || []).length; }).forEach(function (a) { g.fillStyle = a[0]; g.fillRect(xg, y - 8, 8, 8); chu(a[1], xg + 11, y, 10.5, MO); xg += 11 + g.measureText(a[1]).width + 12; });
   // 6) doanh thu du kien: so that cua nhom shop moi cung hoan canh
   var D = [R - 232, R - 96, R - 4];
   muc('DOANH THU DỰ KIẾN'); y += 15; y = goi(coSo(nh), LE, y, RONG, 10.5, MO) - 14;
