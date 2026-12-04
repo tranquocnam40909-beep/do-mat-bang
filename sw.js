@@ -1,5 +1,5 @@
 // Do luong mat bang. Doi BAN khi sua app de may nhan ban moi, VA doi so sau app.js?v= o DAY + trong index.html (index va app phai di theo cap). O noc nha (n/*.bin) giu rieng, khong xoa khi doi BAN.
-var V = '10', BAN = 'mb-20261203-' + V, NOC = 'mb-noc-1';   // V phai TRUNG so sau app.js?v= trong index.html
+var V = '11', BAN = 'mb-20261204-' + V, NOC = 'mb-noc-1';   // V phai TRUNG so sau app.js?v= trong index.html
 var FILE = ['./', 'index.html', 'app.js?v=' + V, 'd.bin', 'n/muc_luc.json', 'hc.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install', function (e) {

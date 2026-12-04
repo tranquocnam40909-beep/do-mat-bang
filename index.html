@@ -106,6 +106,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .xuat { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--vien); }
 #cho { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); background: rgba(23,37,28,.9); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 9999; font-weight: 700; }
 @media (min-width: 900px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } #bando { height: 56vh; max-height: 640px; } }
+.sn small { display: block; color: var(--mo); font-size: 11.5px; } .sn { background: var(--nen); border-radius: 9px; padding: 7px 8px; font-size: 13.5px; line-height: 1.45; margin-top: 6px; } .snb th, .snb td { padding: 5px 3px; white-space: nowrap; } .snb th { vertical-align: bottom; line-height: 1.2; } .snb td b { font-weight: 800; }
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
   <div class="tab" id="tab"><button data-t="kl" class="chon">KẾT LUẬN<i id="cham"></i></button><button data-t="data">DATA</button><button data-t="lc">LÂN CẬN</button></div>
   <div id="t_kl"><div id="tom"></div><div id="kl"></div><details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details></div>
   <div id="t_data" hidden><div id="bang_noc"></div>
-    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span id="cg_sm" hidden><i style="background:#d9680c"></i>Sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
+    <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span id="cg_sm" hidden><i style="background:#d9680c"></i>Mới / sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
   </div>
   <div id="t_lc" hidden><div id="bang_lc"></div></div>
   <div class="xuat" id="xuat_khung">
@@ -162,6 +163,6 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
