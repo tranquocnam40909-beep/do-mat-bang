@@ -115,6 +115,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .cua-d.qua i { color: var(--xanh); } .cua-d.truot i, .cua-d.truot b { color: var(--do); } .cua-d.cho i { color: var(--mo); }
 .snb.td2 td { white-space: normal; } .snb.td2 td:first-child { white-space: nowrap; font-weight: 700; }
 .thue-tl { font-size: 13px; margin-top: 6px; line-height: 1.45; } .thue-tl .c-xanh { color: var(--xanh); } .thue-tl .c-do { color: var(--do); }
+.cho-tay { display: flex; gap: 7px; align-items: center; font-size: 13px; margin-top: 7px; line-height: 1.35; } .cho-tay input { width: 18px; height: 18px; flex: none; margin: 0; }
 #ban_thu { background: #7a3e00; color: #fff; text-align: center; font-size: 12.5px; font-weight: 700; padding: 5px 8px; letter-spacing: .02em; }
 </style>
 </head>
@@ -174,6 +175,6 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=12t6"></script>
+<script src="app.js?v=12t7"></script>
 </body>
 </html>
