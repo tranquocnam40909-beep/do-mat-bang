@@ -114,6 +114,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .cua-d b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cua-d.qua i { color: var(--xanh); } .cua-d.truot i, .cua-d.truot b { color: var(--do); } .cua-d.cho i { color: var(--mo); }
 .snb.td2 td { white-space: normal; } .snb.td2 td:first-child { white-space: nowrap; font-weight: 700; }
+.thue-tl { font-size: 13px; margin-top: 6px; line-height: 1.45; } .thue-tl .c-xanh { color: var(--xanh); } .thue-tl .c-do { color: var(--do); }
 #ban_thu { background: #7a3e00; color: #fff; text-align: center; font-size: 12.5px; font-weight: 700; padding: 5px 8px; letter-spacing: .02em; }
 </style>
 </head>
@@ -146,6 +147,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
     <label class="nhom"><span class="dau">Giá thuê</span><input id="o_thue" inputmode="decimal" placeholder="nhập" autocomplete="off"><span>triệu / tháng</span></label>
     <button id="b_toi" class="nut phu">Lấy vị trí hiện tại</button>
   </div>
+  <div id="thue_tl" class="thue-tl" hidden></div>
   <div class="diem"><span id="td_hien"></span> <a id="b_gg" target="_blank" rel="noopener" hidden>Mở Google Maps</a></div>
 </section>
 <section class="the" id="s_kq" hidden>

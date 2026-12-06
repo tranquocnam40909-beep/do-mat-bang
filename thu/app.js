@@ -136,7 +136,9 @@ function soiDon(k) {
   var o = { hang: gop.map(function (x, i) { var n = x - (i ? gop[i - 1] : 0); return { ten: ten[i], noc: n, tl: TL[i], bill: n * TL[i] / 100 }; }) };
   o.bill = Math.round(o.hang.reduce(function (s, h) { return s + h.bill; }, 0)); o.noc = gop[3]; o.dt = o.bill * GTB * 30;
   o.lg = o.dt * LG_TB; o.luong = 16 + 0.05 * o.dt; o.dien = 15; o.khac = 6 + 0.02 * o.dt; o.cp = CP_CD + CP_BD * o.dt;
-  o.nen = Math.max(0, o.dt * (LG_TB - CP_BD - LN_DAT) - CP_CD);   // thue toi da de con lai 5% doanh thu
+  o.nen = Math.max(0, o.dt * (LG_TB - CP_BD - LN_DAT) - CP_CD);   // thue toi da de con loi 5% doanh thu
+  o.de = o.dt * 0.03;   // GIA THUE DE NGHI = 3% doanh thu du kien (anh Nam chot 06/12: bo dieu kien loi 5% vi ep gia vo ly, vd 7 tr)
+  o.lnDe = o.lg - o.cp - o.de;   // loi neu thue dung gia de nghi
   if (k.thue > 0) { o.dtCan = k.thue / ng; o.billCan = Math.max(1, Math.round(o.dtCan / 30 / GTB)); o.ts = o.bill / o.billCan; o.tlThue = o.dt > 0 ? k.thue / o.dt : null;
     o.ln = o.lg - o.cp - k.thue; o.lnPt = o.dt > 0 ? o.ln / o.dt : -1; o.lnThap = o.dt * LG_THAP - o.cp - k.thue; }
   return o;
@@ -168,18 +170,19 @@ function danhGia(k) {
   var cauThieu = DL.thieu_toa_do > 0 ? 'Còn ' + DL.thieu_toa_do + ' shop mới' + (DL.thieu_tu ? ' (mở từ ' + thangNam(DL.thieu_tu) + ')' : '') + ' chưa có vị trí trên bản đồ: chưa chắc quanh đây không có BHX.' : '';
   if (cauThieu && nh.ma !== 'gan') rr.push(cauThieu);
   if (!sn) { muc = ['xam', 'NGOÀI VÙNG DỮ LIỆU']; cau = 'Điểm ghim nằm ngoài vùng app có dữ liệu nóc nhà.'; }
-  else if (!(k.thue > 0)) { muc = ['xam', 'CHƯA NHẬP GIÁ THUÊ']; cau = 'Doanh thu dự kiến ' + tien(sn.dt) + ' / tháng. ' + (sn.nen > 0 ? 'Thuê tối đa ' + tien(sn.nen) + ' để còn lãi 5%.' : 'Bán chưa tới mức có lãi 5%, dù không tốn tiền thuê.'); }
+  else if (!(k.thue > 0)) { muc = ['xam', 'CHƯA NHẬP GIÁ THUÊ']; cau = 'Doanh thu dự kiến ' + tien(sn.dt) + ' / tháng. Giá thuê đề nghị: dưới ' + tien(sn.de) + '.'; }
   else {
     muc = sn.lnPt >= LN_DAT ? ['xanh', 'ĐẠT'] : sn.lnPt >= 0.02 ? ['vang', 'CÂN NHẮC'] : sn.lnPt >= 0 ? ['cam', 'RỦI RO'] : ['do', 'KHÔNG ĐẠT'];
-    cau = (sn.ln >= 0 ? 'Dự kiến lãi ' + tien(sn.ln) : 'Dự kiến lỗ ' + tien(-sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). ' + (!(sn.nen > 0) ? 'Bán chưa đủ để có lãi 5%, dù không tốn tiền thuê.' : k.thue <= sn.nen ? 'Thuê dưới mức tối đa ' + tien(sn.nen) + '.' : 'Thuê vượt mức tối đa ' + tien(sn.nen) + '.');
+    cau = (sn.ln >= 0 ? 'Dự kiến lời ' + tien(sn.ln) : 'Dự kiến lỗ ' + tien(-sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). Giá thuê đề nghị: dưới ' + tien(sn.de) + '.';
     if (sn.ln >= 0 && sn.lnThap < 0) rr.unshift('Nếu lãi gộp chỉ 17% (như các shop mới đang lỗ) thì lỗ ' + tien(-sn.lnThap) + ' / tháng.');
   }
   // CUA LOC NHANH (mau 12): do tren 47 shop mo 2026. Bill tu 200 / ngay va BHX gan nhat tu 500 m: 22 shop -> 17 tot, 5 yeu, 0 lo. Con lai 25 shop: 8 lo.
+  if (sn && sn.lnDe < 0) rr.unshift('Thuê đúng giá đề nghị ' + tien(sn.de) + ' vẫn lỗ ' + tien(-sn.lnDe) + ' / tháng: doanh thu dự kiến quá thấp so với chi phí.');
   var cua = [];
   if (sn) {
     cua.push({ ten: 'Lượt bill dự kiến từ 200 / ngày', gt: so(sn.bill) + ' / ngày', ok: sn.bill >= 200 });
     cua.push({ ten: 'BHX gần nhất cách từ 500 m', gt: g ? met(g.d) : 'không có trong 3 km', ok: !g || g.d >= 500 });
-    cua.push({ ten: 'Thuê không vượt thuê tối đa', gt: k.thue > 0 ? tien(k.thue) + ' / tối đa ' + (sn.nen > 0 ? tien(sn.nen) : '0') : 'chưa nhập giá thuê', ok: k.thue > 0 ? k.thue <= sn.nen : null });
+    cua.push({ ten: 'Thuê không vượt giá đề nghị', gt: k.thue > 0 ? tien(k.thue) + ' / đề nghị ' + tien(sn.de) : 'chưa nhập giá thuê', ok: k.thue > 0 ? k.thue <= sn.de : null });
     var truot = cua.slice(0, 2).filter(function (c) { return !c.ok; });
     if (truot.length && k.thue > 0 && (muc[0] === 'xanh' || muc[0] === 'vang')) { muc = ['cam', 'RỦI RO']; cau += ' Không qua cửa: ' + truot.map(function (c) { return c.ten.toLowerCase(); }).join(', ') + '.'; }
   }
@@ -209,23 +212,31 @@ function chonTab(t) {
 function dauThue() { var o = $('o_thue'); if (o && o.parentNode) o.parentNode.classList.toggle('thieu', !String(o.value).trim()); }   // chua nhap gia thue: vien cam cho de thay
 function hien(k) {
   var m = DL.mh, dg = danhGia(k), sn = k.sn, ng = DL.nguong; k.dg = dg; dauThue();
-  if ($('cham')) $('cham').className = dg.muc[0]; if ($('xuat_khung')) $('xuat_khung').hidden = !k.trongVung;
+  if ($('cham')) $('cham').className = dg.muc[0];
+  if ($('thue_tl')) {   // ngay o gia thue: thue bang bao nhieu % doanh thu (duoi 3% la tot) + gia de nghi
+    var tl = $('thue_tl');
+    if (!sn) { tl.hidden = true; } else {
+      tl.hidden = false;
+      tl.innerHTML = (sn.tlThue != null ? 'Thuê bằng <b class="' + (sn.tlThue < 0.03 ? 'c-xanh' : 'c-do') + '">' + pt(sn.tlThue) + '</b> doanh thu dự kiến <span class="mo">(dưới 3% là tốt)</span> · ' : '')
+        + 'Giá thuê đề nghị: <b>dưới ' + tien(sn.de) + '</b> <span class="mo">(3% doanh thu)</span>';
+    }
+  } if ($('xuat_khung')) $('xuat_khung').hidden = !k.trongVung;
   // nhan danh gia + 3 so chinh (nam trong the KET LUAN)
   $('tom').innerHTML = '<div class="huy ' + dg.muc[0] + '">' + dg.muc[1] + '<small>' + dg.cau + '</small></div>'
     + (sn ? '<div class="o3"><div><b>' + tien(sn.dt) + '</b><span>Doanh thu dự kiến<br>mỗi tháng</span></div>'
-      + '<div><b class="' + (sn.ln == null ? '' : sn.ln >= 0 ? 'c-xanh' : 'c-do') + '">' + (sn.ln == null ? '-' : (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln))) + '</b><span>Lãi trước thuế<br>' + (sn.ln == null ? 'chưa nhập giá thuê' : pt(sn.lnPt) + ' doanh thu') + '</span></div>'
-      + '<div><b>' + (sn.nen > 0 ? tien(sn.nen) : '0') + '</b><span>Thuê tối đa<br>để còn lãi 5%</span></div></div>'
-      + '<div class="sn">' + so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày' + (sn.tlThue != null ? '<small>Thuê ' + tien(k.thue) + ' bằng ' + pt(sn.tlThue) + ' doanh thu (chỉ để xem, không quyết định nhãn)</small>' : '') + '</div>'
+      + '<div><b class="' + (sn.ln == null ? '' : sn.ln >= 0 ? 'c-xanh' : 'c-do') + '">' + (sn.ln == null ? '-' : (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln))) + '</b><span>Lời dự kiến<br>' + (sn.ln == null ? 'chưa nhập giá thuê' : pt(sn.lnPt) + ' doanh thu') + '</span></div>'
+      + '<div><b>' + tien(sn.de) + '</b><span>Giá thuê đề nghị<br>3% doanh thu</span></div></div>'
+      + '<div class="sn">' + so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày</div>'
       + (dg.cua && dg.cua.length ? '<div class="cua"><div class="cua-t">Cửa lọc nhanh</div>' + dg.cua.map(function (c) { return '<div class="cua-d ' + (c.ok === true ? 'qua' : c.ok === false ? 'truot' : 'cho') + '"><i>' + (c.ok === true ? '✓' : c.ok === false ? '✗' : '?') + '</i><span>' + c.ten + '</span><b>' + c.gt + '</b></div>'; }).join('') + '</div>' : '')
       : '');
   // KET LUAN
   var c = '';
   if (sn) {
     var dong = function (ten, v, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + ten + '</td><td>' + (v < 0 ? '-' : '') + tien(Math.abs(v)) + '</td></tr>'; };
-    c += '<h3>Lãi lỗ dự kiến mỗi tháng</h3><div class="cuon"><table class="snb"><tbody>'
+    c += '<h3>Lời lỗ dự kiến mỗi tháng</h3><div class="cuon"><table class="snb"><tbody>'
       + dong('Doanh thu', sn.dt, 'dam') + dong('Lãi gộp (20%)', sn.lg)
       + dong('Lương (16 tr + 5% doanh thu)', -sn.luong) + dong('Điện', -sn.dien) + dong('Vật dụng, khấu hao, khác (6 tr + 2%)', -sn.khac)
-      + (k.thue > 0 ? dong('Tiền thuê', -k.thue) + dong('Lãi trước thuế', sn.ln, 'dam') + dong('Nếu lãi gộp chỉ 17%', sn.lnThap) : '<tr><td>Tiền thuê</td><td>chưa nhập</td></tr>')
+      + (k.thue > 0 ? dong('Tiền thuê', -k.thue) + dong('Lời', sn.ln, 'dam') + dong('Nếu lãi gộp chỉ 17%', sn.lnThap) : '<tr><td>Tiền thuê</td><td>chưa nhập</td></tr>')
       + '</tbody></table></div><div class="mo" style="margin-top:4px">Chi phí trung bình của 36 shop mở năm 2026, T7 - T10/2026.</div>';
     c += '<h3>Lượt bill dự kiến theo từng vòng</h3><div class="cuon"><table class="snb"><thead><tr><th>Vòng</th><th>Nóc nhà<small>gần điểm này</small></th><th>Tỷ lệ đến ST<small>mỗi ngày</small></th><th>Lượt bill<small>/ ngày</small></th></tr></thead><tbody>';
     sn.hang.forEach(function (x) { c += '<tr><td>' + x.ten + '</td><td>' + so(x.noc) + '</td><td>' + so(x.tl, x.tl % 1 ? 1 : 0) + '%</td><td><b>' + so(x.bill) + '</b></td></tr>'; });
@@ -278,7 +289,7 @@ function banChep(k) {
   L.push('Đánh giá: ' + dg.muc[1] + '. ' + dg.cau);
   if (sn) {
     L.push('Lượt bill dự kiến ' + so(sn.bill) + ' / ngày. Doanh thu dự kiến ' + tien(sn.dt) + ' / tháng (GTB 100K).');
-    L.push((k.thue > 0 ? 'Giá thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng. Lãi trước thuế dự kiến ' + (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). ' : 'Chưa nhập giá thuê. ') + 'Thuê tối đa để còn lãi 5%: ' + (sn.nen > 0 ? tien(sn.nen) : '0') + '.');
+    L.push((k.thue > 0 ? 'Giá thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng, bằng ' + pt(sn.tlThue) + ' doanh thu dự kiến (dưới 3% là tốt). Lời dự kiến ' + (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). ' : 'Chưa nhập giá thuê. ') + 'Giá thuê đề nghị: dưới ' + tien(sn.de) + ' (3% doanh thu).');
     if (k.dg.cua) L.push('Cửa lọc nhanh: ' + k.dg.cua.map(function (c) { return (c.ok === true ? '[ĐẠT] ' : c.ok === false ? '[TRƯỢT] ' : '[?] ') + c.ten + ' (' + c.gt + ')'; }).join('; ') + '.');
     L.push('Theo vòng (nóc nhà × tỷ lệ đến ST = lượt bill): ' + sn.hang.map(function (x) { return x.ten + ': ' + so(x.noc) + ' × ' + so(x.tl, x.tl % 1 ? 1 : 0) + '% = ' + so(x.bill); }).join('; ') + '.');
   }
@@ -418,11 +429,12 @@ function veCachTinh() {
     'Tỷ lệ đo trên ' + (v.so || 75) + ' shop mới, lấy số bán 3 tháng đầu. Một nửa số shop lệch dưới ' + (v.lech || 30) + '% so với số dự kiến, có shop lệch hơn.',
     'Lượt bill dự kiến = cộng (số nhà từng vòng × tỷ lệ của vòng đó).',
     'Doanh thu dự kiến = lượt bill × GTB 100K × 30 ngày.',
-    'Lãi trước thuế = doanh thu × 20% lãi gộp − (37 tr + 7% doanh thu) − tiền thuê. Số chi phí đo trên 36 shop mở năm 2026, đã chạy từ tháng thứ 3.',
-    'Thuê tối đa = mức thuê mà vẫn còn lãi 5% doanh thu. Thuê bao nhiêu % doanh thu không quyết định nhãn.',
-    'ĐẠT: lãi từ 5% doanh thu. CÂN NHẮC: từ 2%. RỦI RO: từ 0 đến 2%. KHÔNG ĐẠT: lỗ.',
+    'Lời = doanh thu × 20% lãi gộp − (37 tr + 7% doanh thu) − tiền thuê. Số chi phí đo trên 36 shop mở năm 2026, đã chạy từ tháng thứ 3.',
+    'Thuê bằng bao nhiêu % doanh thu dự kiến: dưới 3% là tốt.',
+    'Giá thuê đề nghị = 3% doanh thu dự kiến. Nếu thuê đúng mức này mà vẫn lỗ, app báo ở mục Rủi ro.',
+    'ĐẠT: lời từ 5% doanh thu. CÂN NHẮC: từ 2%. RỦI RO: từ 0 đến 2%. KHÔNG ĐẠT: lỗ.',
     'Dòng "lãi gộp 17%": cả 9 lần shop mới lỗ đều có lãi gộp dưới 18% (fresh hủy nhiều).',
-    'Cửa lọc nhanh: bill dự kiến từ 200 / ngày, BHX gần nhất từ 500 m, thuê không vượt mức tối đa. Trên 47 shop mở 2026: qua 2 cửa đầu có 22 shop, 0 shop lỗ; không qua có 25 shop, 8 shop lỗ. Trượt 1 trong 2 cửa đầu thì nhãn cao nhất là RỦI RO.',
+    'Cửa lọc nhanh: bill dự kiến từ 200 / ngày, BHX gần nhất từ 500 m, thuê không vượt giá đề nghị. Trên 47 shop mở 2026: qua 2 cửa đầu có 22 shop, 0 shop lỗ; không qua có 25 shop, 8 shop lỗ. Trượt 1 trong 2 cửa đầu thì nhãn cao nhất là RỦI RO.',
     'Rủi ro và Điểm cộng: để đọc thêm, không đổi nhãn. ' + (mo ? 'Lấy từ ' + mo.so + ' shop mở trong 2 năm qua, kể cả ' + mo.ngung + ' shop đã ngưng bán.' : ''),
     'NHÀ QUÁ THƯA: thưa hơn mọi shop mới đã mở, app không kết luận.',
     'App không biết: chợ, đối thủ, mặt tiền, chỗ đậu xe, sức mua. Có ' + (DL.st.length + (DL.sm || []).length) + ' shop có vị trí trên bản đồ; còn ' + DL.thieu_toa_do + ' shop đang bán chưa có. Kho chỉ có số từ 01/2026 nên shop ngưng trước đó chưa được đếm.'
@@ -567,18 +579,18 @@ async function vePhieu(k, ghiChu, hc) {
   hop(LE, y, RONG, caoNhan, MAU_DG[dg.muc[0]], 10); chu(dg.muc[1], LE + 12, y + 24, 17, '#fff', true); goi(dg.cau, LE + 12, y + 44, RONG - 24, 13, '#fff'); y += caoNhan + 8;
   // 3) ba so chinh: luot bill du kien, luot bill phai co, tien thue nen duoi; duoi la doanh thu du kien + thue / doanh thu
   if (sn) {
-    var ow = (RONG - 12) / 3, O3 = [[tien(sn.dt), '#17251c', 'Doanh thu dự kiến', 'mỗi tháng'], [sn.ln == null ? '-' : (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln)), sn.ln == null ? '#17251c' : sn.ln >= 0 ? '#0b7a3e' : '#c62828', 'Lãi trước thuế', sn.ln == null ? 'chưa nhập giá thuê' : pt(sn.lnPt) + ' doanh thu'], [sn.nen > 0 ? tien(sn.nen) : '0', '#17251c', 'Thuê tối đa', 'để còn lãi 5%']];
+    var ow = (RONG - 12) / 3, O3 = [[tien(sn.dt), '#17251c', 'Doanh thu dự kiến', 'mỗi tháng'], [sn.ln == null ? '-' : (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln)), sn.ln == null ? '#17251c' : sn.ln >= 0 ? '#0b7a3e' : '#c62828', 'Lời dự kiến', sn.ln == null ? 'chưa nhập giá thuê' : pt(sn.lnPt) + ' doanh thu'], [tien(sn.de), '#17251c', 'Giá thuê đề nghị', 'dưới mức này (3% DT)']];
     O3.forEach(function (o, i) { var x = LE + i * (ow + 6); hop(x, y, ow, 70, '#f1f5f0', 9); chu(o[0], x + ow / 2, y + 27, 19, o[1], true, 'center'); chu(cat(o[2], ow - 6, 11, false), x + ow / 2, y + 46, 11, MO, false, 'center'); chu(cat(o[3], ow - 6, 11, false), x + ow / 2, y + 61, 11, MO, false, 'center'); });
     y += 70 + 6;
     var cu = dg.cua || [], caoSn = 40 + cu.length * 19; hop(LE, y, RONG, caoSn, '#f1f5f0', 9);
-    chu(so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày' + (sn.tlThue != null ? ' · thuê bằng ' + pt(sn.tlThue) + ' doanh thu' : ''), LE + 10, y + 18, 12, MO);
+    chu(so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày' + (sn.tlThue != null ? ' · thuê bằng ' + pt(sn.tlThue) + ' doanh thu (dưới 3% là tốt)' : ''), LE + 10, y + 18, 12, MO);
     chu('Cửa lọc nhanh', LE + 10, y + 36, 12.5, null, true);
     cu.forEach(function (c, i) { var yy = y + 55 + i * 19; chu(c.ok === true ? '✓' : c.ok === false ? '✗' : '?', LE + 12, yy, 14, c.ok === true ? '#0b7a3e' : c.ok === false ? '#c62828' : MO, true); chu(c.ten, LE + 30, yy, 12.5); chu(c.gt, R - 10, yy, 12.5, null, true, 'right'); });
     y += caoSn + 8;
     if (sn.ln != null) {   // bang lai lo du kien
-      var PL = [['Doanh thu', sn.dt, 1], ['Lãi gộp (20%)', sn.lg], ['Lương (16 tr + 5% DT)', -sn.luong], ['Điện', -sn.dien], ['Vật dụng, khấu hao, khác', -sn.khac], ['Tiền thuê', -k.thue], ['Lãi trước thuế', sn.ln, 1], ['Nếu lãi gộp chỉ 17%', sn.lnThap]];
-      muc('LÃI LỖ DỰ KIẾN MỖI THÁNG'); y += 4;
-      PL.forEach(function (d) { y += 18; chu(d[0], LE, y, 12.5, null, !!d[2]); chu((d[1] < 0 ? '-' : '') + tien(Math.abs(d[1])), R - 4, y, 12.5, d[0] === 'Lãi trước thuế' ? (d[1] >= 0 ? '#0b7a3e' : '#c62828') : null, !!d[2], 'right'); y += 6; ke(y); });
+      var PL = [['Doanh thu', sn.dt, 1], ['Lãi gộp (20%)', sn.lg], ['Lương (16 tr + 5% DT)', -sn.luong], ['Điện', -sn.dien], ['Vật dụng, khấu hao, khác', -sn.khac], ['Tiền thuê', -k.thue], ['Lời', sn.ln, 1], ['Nếu lãi gộp chỉ 17%', sn.lnThap]];
+      muc('LỜI LỖ DỰ KIẾN MỖI THÁNG'); y += 4;
+      PL.forEach(function (d) { y += 18; chu(d[0], LE, y, 12.5, null, !!d[2]); chu((d[1] < 0 ? '-' : '') + tien(Math.abs(d[1])), R - 4, y, 12.5, d[0] === 'Lời' ? (d[1] >= 0 ? '#0b7a3e' : '#c62828') : null, !!d[2], 'right'); y += 6; ke(y); });
       y += 14; chu('Chi phí trung bình 36 shop mở năm 2026, T7 - T10/2026.', LE, y, 10.5, MO); y += 6;
     }
   }
