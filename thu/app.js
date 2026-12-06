@@ -180,11 +180,11 @@ function danhGia(k) {
   if (sn && sn.lnDe < 0) rr.unshift('Thuê đúng giá đề nghị ' + tien(sn.de) + ' vẫn lỗ ' + tien(-sn.lnDe) + ' / tháng: doanh thu dự kiến quá thấp so với chi phí.');
   var cua = [];
   if (sn) {
-    cua.push({ ten: 'Lượt bill dự kiến từ 200 / ngày', gt: so(sn.bill) + ' / ngày', ok: sn.bill >= 200 });
-    cua.push({ ten: 'BHX gần nhất cách từ 500 m', gt: g ? met(g.d) : 'không có trong 3 km', ok: !g || g.d >= 500 });
+    cua.push({ ten: 'Lượt bill dự kiến từ 200 / ngày', gt: so(sn.bill) + ' / ngày', ok: sn.bill >= 200, chua: 'lượt bill dự kiến ' + so(sn.bill) + ', cần từ 200 / ngày' });
+    cua.push({ ten: 'BHX gần nhất cách từ 500 m', gt: g ? met(g.d) : 'không có trong 3 km', ok: !g || g.d >= 500, chua: g ? 'cách ' + tenG + ' chỉ ' + met(g.d) + ', cần từ 500 m' : '' });
     cua.push({ ten: 'Thuê không vượt giá đề nghị', gt: k.thue > 0 ? tien(k.thue) + ' / đề nghị ' + tien(sn.de) : 'chưa nhập giá thuê', ok: k.thue > 0 ? k.thue <= sn.de : null });
     var truot = cua.slice(0, 2).filter(function (c) { return !c.ok; });
-    if (truot.length && k.thue > 0 && (muc[0] === 'xanh' || muc[0] === 'vang')) { muc = ['cam', 'RỦI RO']; cau += ' Không qua cửa: ' + truot.map(function (c) { return c.ten.toLowerCase(); }).join(', ') + '.'; }
+    if (truot.length && k.thue > 0 && (muc[0] === 'xanh' || muc[0] === 'vang')) { muc = ['cam', 'RỦI RO']; cau += ' Chưa đạt: ' + truot.map(function (c) { return c.chua; }).join('; ') + '.'; }
   }
   if (thua && muc[0] !== 'do') { muc = ['cam', 'NHÀ QUÁ THƯA']; cau = 'Chỉ ' + cauThua + '. App chưa có shop nào để so: số bên dưới chỉ để tham khảo.'; }   // ngoai kinh nghiem: khong ket luan theo tien thue
   if (g && g.d >= 2000) cong.push('Chưa thấy BHX nào trong 2 km: gần nhất là ' + tenG + ', cách ' + met(g.d) + '.');
@@ -227,7 +227,7 @@ function hien(k) {
       + '<div><b class="' + (sn.ln == null ? '' : sn.ln >= 0 ? 'c-xanh' : 'c-do') + '">' + (sn.ln == null ? '-' : (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln))) + '</b><span>Lời dự kiến<br>' + (sn.ln == null ? 'chưa nhập giá thuê' : pt(sn.lnPt) + ' doanh thu') + '</span></div>'
       + '<div><b>' + tien(sn.de) + '</b><span>Giá thuê đề nghị<br>3% doanh thu</span></div></div>'
       + '<div class="sn">' + so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày</div>'
-      + (dg.cua && dg.cua.length ? '<div class="cua"><div class="cua-t">Cửa lọc nhanh</div>' + dg.cua.map(function (c) { return '<div class="cua-d ' + (c.ok === true ? 'qua' : c.ok === false ? 'truot' : 'cho') + '"><i>' + (c.ok === true ? '✓' : c.ok === false ? '✗' : '?') + '</i><span>' + c.ten + '</span><b>' + c.gt + '</b></div>'; }).join('') + '</div>' : '')
+      + (dg.cua && dg.cua.length ? '<div class="cua"><div class="cua-t">Điều kiện cần</div>' + dg.cua.map(function (c) { return '<div class="cua-d ' + (c.ok === true ? 'qua' : c.ok === false ? 'truot' : 'cho') + '"><i>' + (c.ok === true ? '✓' : c.ok === false ? '✗' : '?') + '</i><span>' + c.ten + '</span><b>' + c.gt + '</b></div>'; }).join('') + '</div>' : '')
       : '');
   // KET LUAN
   var c = '';
@@ -290,7 +290,7 @@ function banChep(k) {
   if (sn) {
     L.push('Lượt bill dự kiến ' + so(sn.bill) + ' / ngày. Doanh thu dự kiến ' + tien(sn.dt) + ' / tháng (GTB 100K).');
     L.push((k.thue > 0 ? 'Giá thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr / tháng, bằng ' + pt(sn.tlThue) + ' doanh thu dự kiến (dưới 3% là tốt). Lời dự kiến ' + (sn.ln < 0 ? '-' : '') + tien(Math.abs(sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). ' : 'Chưa nhập giá thuê. ') + 'Giá thuê đề nghị: dưới ' + tien(sn.de) + ' (3% doanh thu).');
-    if (k.dg.cua) L.push('Cửa lọc nhanh: ' + k.dg.cua.map(function (c) { return (c.ok === true ? '[ĐẠT] ' : c.ok === false ? '[TRƯỢT] ' : '[?] ') + c.ten + ' (' + c.gt + ')'; }).join('; ') + '.');
+    if (k.dg.cua) L.push('Điều kiện cần: ' + k.dg.cua.map(function (c) { return (c.ok === true ? '[ĐẠT] ' : c.ok === false ? '[CHƯA ĐẠT] ' : '[?] ') + c.ten + ' (' + c.gt + ')'; }).join('; ') + '.');
     L.push('Theo vòng (nóc nhà × tỷ lệ đến ST = lượt bill): ' + sn.hang.map(function (x) { return x.ten + ': ' + so(x.noc) + ' × ' + so(x.tl, x.tl % 1 ? 1 : 0) + '% = ' + so(x.bill); }).join('; ') + '.');
   }
   L.push('Nóc nhà 200 m / 500 m / 1 km / 2 km: ' + [k.n200].concat(k.n).map(function (x) { return so(x); }).join(' / ') + ' (nhà gần điểm này nhất: ' + [k.r200].concat(k.r).map(function (x) { return so(x); }).join(' / ') + ')');
@@ -434,7 +434,7 @@ function veCachTinh() {
     'Giá thuê đề nghị = 3% doanh thu dự kiến. Nếu thuê đúng mức này mà vẫn lỗ, app báo ở mục Rủi ro.',
     'ĐẠT: lời từ 5% doanh thu. CÂN NHẮC: từ 2%. RỦI RO: từ 0 đến 2%. KHÔNG ĐẠT: lỗ.',
     'Dòng "lãi gộp 17%": cả 9 lần shop mới lỗ đều có lãi gộp dưới 18% (fresh hủy nhiều).',
-    'Cửa lọc nhanh: bill dự kiến từ 200 / ngày, BHX gần nhất từ 500 m, thuê không vượt giá đề nghị. Trên 47 shop mở 2026: qua 2 cửa đầu có 22 shop, 0 shop lỗ; không qua có 25 shop, 8 shop lỗ. Trượt 1 trong 2 cửa đầu thì nhãn cao nhất là RỦI RO.',
+    'Điều kiện cần: bill dự kiến từ 200 / ngày, BHX gần nhất từ 500 m, thuê không vượt giá đề nghị. Trên 47 shop mở 2026: đạt 2 điều kiện đầu có 22 shop, 0 shop lỗ; chưa đạt có 25 shop, 8 shop lỗ. Chưa đạt 1 trong 2 điều kiện đầu thì nhãn cao nhất là RỦI RO.',
     'Rủi ro và Điểm cộng: để đọc thêm, không đổi nhãn. ' + (mo ? 'Lấy từ ' + mo.so + ' shop mở trong 2 năm qua, kể cả ' + mo.ngung + ' shop đã ngưng bán.' : ''),
     'NHÀ QUÁ THƯA: thưa hơn mọi shop mới đã mở, app không kết luận.',
     'App không biết: chợ, đối thủ, mặt tiền, chỗ đậu xe, sức mua. Có ' + (DL.st.length + (DL.sm || []).length) + ' shop có vị trí trên bản đồ; còn ' + DL.thieu_toa_do + ' shop đang bán chưa có. Kho chỉ có số từ 01/2026 nên shop ngưng trước đó chưa được đếm.'
@@ -584,7 +584,7 @@ async function vePhieu(k, ghiChu, hc) {
     y += 70 + 6;
     var cu = dg.cua || [], caoSn = 40 + cu.length * 19; hop(LE, y, RONG, caoSn, '#f1f5f0', 9);
     chu(so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày' + (sn.tlThue != null ? ' · thuê bằng ' + pt(sn.tlThue) + ' doanh thu (dưới 3% là tốt)' : ''), LE + 10, y + 18, 12, MO);
-    chu('Cửa lọc nhanh', LE + 10, y + 36, 12.5, null, true);
+    chu('Điều kiện cần', LE + 10, y + 36, 12.5, null, true);
     cu.forEach(function (c, i) { var yy = y + 55 + i * 19; chu(c.ok === true ? '✓' : c.ok === false ? '✗' : '?', LE + 12, yy, 14, c.ok === true ? '#0b7a3e' : c.ok === false ? '#c62828' : MO, true); chu(c.ten, LE + 30, yy, 12.5); chu(c.gt, R - 10, yy, 12.5, null, true, 'right'); });
     y += caoSn + 8;
     if (sn.ln != null) {   // bang lai lo du kien
