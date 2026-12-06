@@ -126,17 +126,17 @@ function tenNhom(nh) { return nh.ma === 'gan' ? 'cách BHX khác dưới 2 km' :
 var GTB = 0.1;
 // ---------- LAI LO DU KIEN (mau 12, 06/12/2026) ----------
 //  Do tren 36 shop mo nam 2026 da chay tu thang thu 3 (P&L T7 - T10/2026, file Thong ke BHX RSM anh Hoang):
-//  lai gop 19% DT (gia quyen 36 shop: 19,2%); chi phi ngoai tien thue = 38,3 tr + 7% DT (luong 16 tr + 5%, dien 15 tr, vat dung - khau hao - khac 7,3 tr + 2%). Anh Nam duyet 06/12.
+//  lai gop 19% DT (gia quyen 36 shop: 19,2%); chi phi ngoai tien thue = 46,8 tr + 6,5% DT (luong 21,5 tr + 4,5% [hoi quy 132 thang-shop], dien 18 tr [size 1,2-2 ty], vat dung - khau hao - khac 7,3 tr + 2%). Anh Nam duyet 06/12 toi.
 //  9 thang-shop lo deu co lai gop duoi 18% -> dong thu "lai gop 17%".   Nhan theo lai truoc thue %: tu 5% DAT, tu 2% CAN NHAC, tu 0 RUI RO, lo KHONG DAT.
 var TT_FRESH = 0.26, LG_FRESH = 0.075, LG_FMCG = 0.23;   // FMCG 74% DT lai 23%, Fresh 26% DT lai 7,5% -> lai gop 19% (do: 23,3% / 7,5% / fresh 25,9% DT)
-var LG_TB = (1 - TT_FRESH) * LG_FMCG + TT_FRESH * LG_FRESH, LG_THAP = 0.17, CP_CD = 38.3, CP_BD = 0.07, LN_DAT = 0.05;
+var LG_TB = (1 - TT_FRESH) * LG_FMCG + TT_FRESH * LG_FRESH, LG_THAP = 0.17, CP_CD = 46.8, CP_BD = 0.065, LN_DAT = 0.05;
 function tlVong() { var v = DL.vong; return v && v.tl && v.tl.length === 4 ? v.tl : [48, 9, 4, 4]; }
 function soiDon(k) {
   if (!k.trongVung) return null;
   var ng = DL.nguong, TL = tlVong(), gop = [k.r200, k.r[0], k.r[1], k.r[2]], ten = ['0 - 200 m', '200 - 500 m', '500 m - 1 km', '1 - 2 km'];
   var o = { hang: gop.map(function (x, i) { var n = x - (i ? gop[i - 1] : 0); return { ten: ten[i], noc: n, tl: TL[i], bill: n * TL[i] / 100 }; }) };
   o.bill = Math.round(o.hang.reduce(function (s, h) { return s + h.bill; }, 0)); o.noc = gop[3]; o.dt = o.bill * GTB * 30;
-  o.lgM = o.dt * (1 - TT_FRESH) * LG_FMCG; o.lgF = o.dt * TT_FRESH * LG_FRESH; o.lg = o.lgM + o.lgF; o.luong = 16 + 0.05 * o.dt; o.dien = 15; o.khac = 7.3 + 0.02 * o.dt; o.cp = CP_CD + CP_BD * o.dt;
+  o.lgM = o.dt * (1 - TT_FRESH) * LG_FMCG; o.lgF = o.dt * TT_FRESH * LG_FRESH; o.lg = o.lgM + o.lgF; o.luong = 21.5 + 0.045 * o.dt; o.dien = 18; o.khac = 7.3 + 0.02 * o.dt; o.cp = CP_CD + CP_BD * o.dt;
   o.nen = Math.max(0, o.dt * (LG_TB - CP_BD - LN_DAT) - CP_CD);   // thue toi da de con loi 5% doanh thu
   o.de = o.dt * 0.03;   // GIA THUE DE NGHI = 3% doanh thu du kien (anh Nam chot 06/12: bo dieu kien loi 5% vi ep gia vo ly, vd 7 tr)
   o.lnDe = o.lg - o.cp - o.de;   // loi neu thue dung gia de nghi
@@ -177,11 +177,11 @@ function danhGia(k) {
     cau = (sn.ln >= 0 ? 'Dự kiến lời ' + tien(sn.ln) : 'Dự kiến lỗ ' + tien(-sn.ln)) + ' / tháng (' + pt(sn.lnPt) + ' doanh thu). Giá thuê đề nghị: dưới ' + tien(sn.de) + '.';
     if (sn.ln >= 0 && sn.lnThap < 0) rr.unshift('Nếu lãi gộp chỉ 17% (như các shop mới đang lỗ) thì lỗ ' + tien(-sn.lnThap) + ' / tháng.');
   }
-  // CUA LOC NHANH (mau 12): do tren 47 shop mo 2026. Bill tu 200 / ngay va BHX gan nhat tu 500 m: 22 shop -> 17 tot, 5 yeu, 0 lo. Con lai 25 shop: 8 lo.
+  // DIEU KIEN CAN: 200 bill THAT ~ 180 bill DU KIEN (bill du kien thap hon bill that ~12%). 43 shop 2026 co noc nha: bill du kien tu 180 va BHX gan nhat tu 500 m: 21 shop (14 tot, 5 yeu, 2 lo); con lai 22 shop (3 lo). 8 shop lo 2026 deu co bill THAT duoi 200.
   if (sn && sn.lnDe < 0) rr.unshift('Thuê đúng giá đề nghị ' + tien(sn.de) + ' vẫn lỗ ' + tien(-sn.lnDe) + ' / tháng: doanh thu dự kiến quá thấp so với chi phí.');
   var cua = [];
   if (sn) {
-    cua.push({ ten: 'Lượt bill dự kiến từ 200 / ngày', gt: so(sn.bill) + ' / ngày', ok: sn.bill >= 200, chua: 'lượt bill dự kiến ' + so(sn.bill) + ', cần từ 200 / ngày' });
+    cua.push({ ten: 'Lượt bill dự kiến từ 180 / ngày', gt: so(sn.bill) + ' / ngày', ok: sn.bill >= 180, chua: 'lượt bill dự kiến ' + so(sn.bill) + ', cần từ 180 / ngày' });
     cua.push({ ten: 'BHX gần nhất cách từ 500 m', gt: g ? met(g.d) : 'không có trong 3 km', ok: !g || g.d >= 500, chua: g ? 'cách ' + tenG + ' chỉ ' + met(g.d) + ', cần từ 500 m' : '' });
     cua.push({ ten: 'Thuê không vượt giá đề nghị', gt: k.thue > 0 ? tien(k.thue) + ' / đề nghị ' + tien(sn.de) : 'chưa nhập giá thuê', ok: k.thue > 0 ? k.thue <= sn.de : null });
     var truot = cua.slice(0, 2).filter(function (c) { return !c.ok; });
@@ -190,7 +190,7 @@ function danhGia(k) {
   if (thua && muc[0] !== 'do') { muc = ['cam', 'NHÀ QUÁ THƯA']; cau = 'Chỉ ' + cauThua + '. App chưa có shop nào để so: số bên dưới chỉ để tham khảo.'; }   // ngoai kinh nghiem: khong ket luan theo tien thue
   if (g && g.d >= 2000) cong.push('Chưa thấy BHX nào trong 2 km: gần nhất là ' + tenG + ', cách ' + met(g.d) + '.');
   ly.push('Lượt bill dự kiến là mức của 3 tháng đầu sau khai trương.');
-  ly.push('Chi phí lấy từ 36 shop mở năm 2026 đã chạy từ tháng thứ 3 (P&L T7 - T10/2026): ngoài tiền thuê là 38,3 tr + 7% doanh thu mỗi tháng. Lãi gộp 19% = FMCG 74% doanh thu × lãi 23% + Fresh 26% doanh thu × lãi 7,5%.');
+  ly.push('Chi phí lấy từ 36 shop mở năm 2026 đã chạy từ tháng thứ 3 (P&L T7 - T10/2026): ngoài tiền thuê là 46,8 tr + 6,5% doanh thu mỗi tháng. Lãi gộp 19% = FMCG 74% doanh thu × lãi 23% + Fresh 26% doanh thu × lãi 7,5%.');
   if (k.chinh && k.chinh.loai === 'co' && k.chinh.dt > 0) {   // ghim trung shop DANG BAN: noi so that cua chinh shop do, khong phan nhu diem moi
     var tc = k.thue > 0 ? k.thue / (k.chinh.dt * 30) : null; muc = [tc == null ? 'xam' : tc <= ng ? 'xanh' : 'do', 'SHOP ĐANG BÁN'];
     cau = k.chinh.ten + ': tháng ' + DL.thang + ' bán ' + so(k.chinh.dt, 1) + ' tr / ngày' + (tc == null ? '.' : ', tiền thuê ' + so(k.thue, k.thue % 1 ? 1 : 0) + ' tr bằng ' + pt(tc) + ' doanh thu.') + ' Số bên dưới là số dự kiến tính theo nóc nhà, để so.';
@@ -236,7 +236,7 @@ function hien(k) {
     var dong = function (ten, v, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td style="white-space:normal">' + ten + '</td><td style="text-align:right">' + (v < 0 ? '-' : '') + tien(Math.abs(v)) + '</td></tr>'; };
     c += '<h3>Lời lỗ dự kiến mỗi tháng</h3><div class="cuon"><table class="snb"><tbody>'
       + dong('Doanh thu', sn.dt, 'dam') + dong('Lãi gộp (19%)', sn.lg) + dong('<span class="mo">&nbsp;&nbsp;FMCG: 74% doanh thu × lãi 23%</span>', sn.lgM) + dong('<span class="mo">&nbsp;&nbsp;Fresh: 26% doanh thu × lãi 7,5%</span>', sn.lgF)
-      + dong('Lương (16 tr + 5% doanh thu)', -sn.luong) + dong('Điện', -sn.dien) + dong('Vật dụng, khấu hao, khác (7,3 tr + 2% doanh thu)', -sn.khac)
+      + dong('Lương (21,5 tr + 4,5% doanh thu)', -sn.luong) + dong('Điện (18 tr)', -sn.dien) + dong('Vật dụng, khấu hao, khác (7,3 tr + 2% doanh thu)', -sn.khac)
       + (k.thue > 0 ? dong('Tiền thuê', -k.thue) + dong('Lời', sn.ln, 'dam') + dong('Nếu lãi gộp chỉ 17%', sn.lnThap) : '<tr><td>Tiền thuê</td><td>chưa nhập</td></tr>')
       + '</tbody></table></div><div class="mo" style="margin-top:4px">Chi phí trung bình của 36 shop mở năm 2026, T7 - T10/2026.</div>';
     c += '<h3>Lượt bill dự kiến theo từng vòng</h3><div class="cuon"><table class="snb"><thead><tr><th>Vòng</th><th>Nóc nhà<small>gần điểm này</small></th><th>Tỷ lệ đến ST<small>mỗi ngày</small></th><th>Lượt bill<small>/ ngày</small></th></tr></thead><tbody>';
@@ -430,12 +430,12 @@ function veCachTinh() {
     'Tỷ lệ đo trên ' + (v.so || 75) + ' shop mới, lấy số bán 3 tháng đầu. Một nửa số shop lệch dưới ' + (v.lech || 30) + '% so với số dự kiến, có shop lệch hơn.',
     'Lượt bill dự kiến = cộng (số nhà từng vòng × tỷ lệ của vòng đó).',
     'Doanh thu dự kiến = lượt bill × GTB 100K × 30 ngày.',
-    'Lời = doanh thu × 19% lãi gộp − (38,3 tr + 7% doanh thu) − tiền thuê. Lãi gộp 19% = FMCG 74% doanh thu × lãi 23% + Fresh 26% doanh thu × lãi 7,5%. Trong đó: lương 16 tr + 5% doanh thu; điện 15 tr; vật dụng, khấu hao, khác 7,3 tr + 2% doanh thu. Số chi phí đo trên 36 shop mở năm 2026, đã chạy từ tháng thứ 3.',
+    'Lời = doanh thu × 19% lãi gộp − (46,8 tr + 6,5% doanh thu) − tiền thuê. Lãi gộp 19% = FMCG 74% doanh thu × lãi 23% + Fresh 26% doanh thu × lãi 7,5%. Trong đó: lương 21,5 tr + 4,5% doanh thu; điện 18 tr; vật dụng, khấu hao, khác 7,3 tr + 2% doanh thu. Số chi phí đo trên 36 shop mở năm 2026, đã chạy từ tháng thứ 3.',
     'Thuê bằng bao nhiêu % doanh thu dự kiến: dưới 3% là tốt.',
     'Giá thuê đề nghị = 3% doanh thu dự kiến. Nếu thuê đúng mức này mà vẫn lỗ, app báo ở mục Rủi ro.',
     'ĐẠT: lời từ 5% doanh thu. CÂN NHẮC: từ 2%. RỦI RO: từ 0 đến 2%. KHÔNG ĐẠT: lỗ.',
-    'Dòng "lãi gộp 17%": cả 9 lần shop mới lỗ đều có lãi gộp dưới 18% (fresh hủy nhiều).',
-    'Điều kiện cần: bill dự kiến từ 200 / ngày, BHX gần nhất từ 500 m, thuê không vượt giá đề nghị. Trên 47 shop mở 2026: đạt 2 điều kiện đầu có 22 shop, 0 shop lỗ; chưa đạt có 25 shop, 8 shop lỗ. Chưa đạt 1 trong 2 điều kiện đầu thì nhãn cao nhất là RỦI RO.',
+    'Dòng "lãi gộp 17%": shop mới (từ tháng thứ 3) có 22 tháng lỗ, 20 tháng trong đó lãi gộp dưới 18% (fresh hủy nhiều).',
+    'Điều kiện cần: bill dự kiến từ 180 / ngày, BHX gần nhất từ 500 m, thuê không vượt giá đề nghị. 200 bill thật tương đương khoảng 180 bill dự kiến (bill dự kiến thấp hơn bill thật khoảng 12%). Cả 8 shop lỗ mở 2026 đều có bill thật dưới 200. Trên 43 shop mở 2026 có số nóc nhà: đạt 2 điều kiện đầu có 21 shop (2 shop lỗ); chưa đạt có 22 shop (3 shop lỗ). Chưa đạt 1 trong 2 điều kiện đầu thì nhãn cao nhất là RỦI RO.',
     'Rủi ro và Điểm cộng: để đọc thêm, không đổi nhãn. ' + (mo ? 'Lấy từ ' + mo.so + ' shop mở trong 2 năm qua, kể cả ' + mo.ngung + ' shop đã ngưng bán.' : ''),
     'NHÀ QUÁ THƯA: thưa hơn mọi shop mới đã mở, app không kết luận.',
     'App không biết: chợ, đối thủ, mặt tiền, chỗ đậu xe, sức mua. Có ' + (DL.st.length + (DL.sm || []).length) + ' shop có vị trí trên bản đồ; còn ' + DL.thieu_toa_do + ' shop đang bán chưa có. Kho chỉ có số từ 01/2026 nên shop ngưng trước đó chưa được đếm.'
@@ -589,7 +589,7 @@ async function vePhieu(k, ghiChu, hc) {
     cu.forEach(function (c, i) { var yy = y + 55 + i * 19; chu(c.ok === true ? '✓' : c.ok === false ? '✗' : '?', LE + 12, yy, 14, c.ok === true ? '#0b7a3e' : c.ok === false ? '#c62828' : MO, true); chu(c.ten, LE + 30, yy, 12.5); chu(c.gt, R - 10, yy, 12.5, null, true, 'right'); });
     y += caoSn + 8;
     if (sn.ln != null) {   // bang lai lo du kien
-      var PL = [['Doanh thu', sn.dt, 1], ['Lãi gộp (19%)', sn.lg], ['   FMCG (74% DT × lãi 23%)', sn.lgM], ['   Fresh (26% DT × lãi 7,5%)', sn.lgF], ['Lương (16 tr + 5% DT)', -sn.luong], ['Điện', -sn.dien], ['Vật dụng, khấu hao, khác (7,3 tr + 2% DT)', -sn.khac], ['Tiền thuê', -k.thue], ['Lời', sn.ln, 1], ['Nếu lãi gộp chỉ 17%', sn.lnThap]];
+      var PL = [['Doanh thu', sn.dt, 1], ['Lãi gộp (19%)', sn.lg], ['   FMCG (74% DT × lãi 23%)', sn.lgM], ['   Fresh (26% DT × lãi 7,5%)', sn.lgF], ['Lương (21,5 tr + 4,5% DT)', -sn.luong], ['Điện (18 tr)', -sn.dien], ['Vật dụng, khấu hao, khác (7,3 tr + 2% DT)', -sn.khac], ['Tiền thuê', -k.thue], ['Lời', sn.ln, 1], ['Nếu lãi gộp chỉ 17%', sn.lnThap]];
       muc('LỜI LỖ DỰ KIẾN MỖI THÁNG'); y += 4;
       PL.forEach(function (d) { y += 18; chu(d[0], LE, y, 12.5, null, !!d[2]); chu((d[1] < 0 ? '-' : '') + tien(Math.abs(d[1])), R - 4, y, 12.5, d[0] === 'Lời' ? (d[1] >= 0 ? '#0b7a3e' : '#c62828') : null, !!d[2], 'right'); y += 6; ke(y); });
       y += 14; chu('Chi phí trung bình 36 shop mở năm 2026, T7 - T10/2026.', LE, y, 10.5, MO); y += 6;
