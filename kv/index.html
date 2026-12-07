@@ -5,7 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E8F2EB">
-<title>App KV 40909</title>
+<title>Sức Khỏe STR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sức Khỏe STR">
+<meta name="application-name" content="Sức Khỏe STR">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--nen:#E8F2EB;--chu:#12261C;--phu:#4F6158;--mo:#7C8D84;--xanh:#0A8A47;--xanhc:#0B6B40;--cam:#B4420B;--camc:#9A3809;
@@ -102,9 +109,12 @@ button.dong{width:100%;background:none;border-left:0;border-right:0;border-botto
   <div class="noi" id="app"><div class="cho" style="padding:40px 4px">Đang mở…</div></div>
 </div>
 <script>
-// App KV 40909 v2 (08/12/2026). Cung 1 tep chay 2 noi: GitHub Pages (goi may chu bang POST + ma truy cap) va Apps Script (google.script.run).
+// Suc Khoe STR (app KV 40909) v3 (08/12/2026): DUNG CHUNG MA SOI DIEM. Khoa gui may chu = mb_k (PBKDF2 tu ma + muoi d.bin, y het Soi Diem luu).
+//   May da mo Soi Diem (localStorage mb_k, cung ten mien github.io) thi vao thang. Go ma: may tu tinh mb_k + mo thu d.bin (sai ma bao ngay, ma tho KHONG gui di, KHONG luu).
+//   Go dung thi ghi mb_k -> Soi Diem tren may nay cung vao thang. KHONG BAO GIO xoa mb_k. DE_35: phien (S.phien) bo phan hoi cu dang bay.
+// v2 (08/12/2026). Cung 1 tep chay 2 noi: GitHub Pages (goi may chu bang POST + ma truy cap) va Apps Script (google.script.run).
 var API = 'https://script.google.com/macros/s/AKfycbylBeUb2xg4_lAmYTvkz_ijigYNYfBiS58YRDSZog9tUeRRP1yvyIUcOBw8uo9wRi976A/exec';
-var S = {tab: 'hom', kieu: 'ck', k: '', d: null, d2: null, shop: null, sh: {}, loc: 'giam', tim: '', them: false, ngDu: false, dang: false, dang2: false, loi: null, dn: false};
+var S = {phien: 0, tuLuu: false, tab: 'hom', kieu: 'ck', k: '', d: null, d2: null, shop: null, sh: {}, loc: 'giam', tim: '', them: false, ngDu: false, dang: false, dang2: false, loi: null, dn: false};
 var ICON = {hom: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', st: '<path d="M4 9h16l-1-5H5zM5 9v11h14V9M9 20v-6h6v6"/>',
   ng: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', td: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
 var TABS = [['hom', 'Hôm nay'], ['st', 'Siêu thị'], ['ng', 'Ngành & Fresh'], ['td', 'Thi đua']];
@@ -126,11 +136,27 @@ function spNgan(t) { t = String(t || ''); return t.length > 42 ? t.slice(0, 40) 
 
 // ---------- goi may chu
 function goiMC(req) {
-  req.k = S.k;
-  if (window.google && google.script && google.script.run) return new Promise(function (ok, hong) { google.script.run.withSuccessHandler(ok).withFailureHandler(hong).goi(req); });
-  return fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow'}).then(function (r) { return r.json(); });
+  req.k = S.k; var ph = S.phien, treo = function () { return new Promise(function () {}); };   // phan hoi cua phien cu (da dang xuat / doi ma) -> bo, khong ve, khong luu
+  var p = (window.google && google.script && google.script.run) ? new Promise(function (ok, hong) { google.script.run.withSuccessHandler(ok).withFailureHandler(hong).goi(req); })
+    : fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow'}).then(function (r) { return r.json(); });
+  return p.then(function (d) { return ph === S.phien ? d : treo(); }, function (e) { if (ph === S.phien) throw e; return treo(); });
 }
-function hetKhoa(r) { if (r && r.loi === 'khoa') { S.k = ''; luu('kv_k', null); S.d = null; S.d2 = null; S.dn = true; S.loi = r.tb || 'Mã truy cập không đúng.'; ve(); return true; } return false; }
+var DBIN = 'https://tranquocnam40909-beep.github.io/do-mat-bang/d.bin';   // d.bin cua Soi Diem (chi lay muoi + mo thu de kiem ma)
+function b64u(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+function khoaTuMa(ma) {   // y het moBangMa cua Soi Diem. Tra mb_k (base64) | null (sai ma). Loi mang -> nem loi.
+  var b, bits;
+  return fetch(DBIN, {cache: 'no-cache'}).then(function (r) { if (!r.ok) throw new Error('Chưa tải được dữ liệu kiểm mã (mạng).'); return r.arrayBuffer(); }).then(function (a) {
+    b = new Uint8Array(a); ma = ma.replace(/\s+/g, '').toLowerCase();
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(ma), 'PBKDF2', false, ['deriveBits']);
+  }).then(function (k0) { return crypto.subtle.deriveBits({name: 'PBKDF2', salt: b.slice(3, 19), iterations: 300000, hash: 'SHA-256'}, k0, 256);
+  }).then(function (x) { bits = new Uint8Array(x); return crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
+  }).then(function (kh) { return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(19, 31)}, kh, b.slice(31)).then(function () { return b64u(bits); }, function () { return null; }); });
+}
+function hetKhoa(r) {   // may chu tu choi khoa. KHONG xoa mb_k (cua Soi Diem).
+  if (!r || r.loi !== 'khoa') return false;
+  S.phien++; S.sh = {}; S.shop = null; S.k = ''; luu('kv_d_ck', null); luu('kv_d_tr', null); S.d = null; S.d2 = null; S.dn = true;
+  S.loi = S.tuLuu ? 'Mã Soi Điểm có thể đã đổi. Nhập lại mã.' : 'Mã đúng với Soi Điểm nhưng app chưa cập nhật mã mới. Báo Claude cập nhật.'; S.tuLuu = false; ve(); return true;
+}
 function tai(kieu) {
   S.kieu = kieu; S.dang = true; S.loi = null;
   var cu = doc('kv_d_' + kieu); if (cu && !S.d) try { S.d = JSON.parse(cu); chuanHoa(S.d); S.cu = true; } catch (e) {}
@@ -241,7 +267,7 @@ function ve() {
     var c = chung(S.d), P = phu(S.d2), vc = viec(S.d, c, P);
     if (S.tab === 'hom') h = veHom(S.d, c, P, vc); else if (S.tab === 'st') h = veST(S.d, c, P); else if (S.tab === 'ng') h = veNg(S.d, c, P); else h = veTD(S.d, P);
     h += '<p class="note" style="text-align:center;margin:18px 0 0">' + (S.cu ? 'Đang hiện số lưu trên máy, đang cập nhật… · ' : '') + (S.dang2 ? 'Đang tải thêm cảnh báo, vận hành, LN shop… · ' : '') +
-      'Web KV cũ vẫn chạy song song · <button class="link" style="font-size:12px;padding:0 6px" ' + nut(function () { S.k = ''; luu('kv_k', null); luu('kv_d_ck', null); luu('kv_d_tr', null); S.d = null; S.d2 = null; S.dn = true; S.loi = null; ve(); }) + '>Đăng xuất</button></p>';
+      'Web KV cũ vẫn chạy song song · <button class="link" style="font-size:12px;padding:0 6px" ' + nut(function () { S.phien++; S.sh = {}; S.shop = null; S.k = ''; S.tuLuu = false; luu('kv_ra', '1'); luu('kv_d_ck', null); luu('kv_d_tr', null); S.d = null; S.d2 = null; S.dn = true; S.loi = null; ve(); }) + '>Đăng xuất</button></p>';
   }
   app.innerHTML = h;
   var nv = '<span class="ma">40909</span>', nV = S.d && S.k && !S.dn ? viec(S.d, chung(S.d), phu(S.d2)).length : 0;
@@ -256,21 +282,28 @@ function ve() {
 }
 function veDN() {
   return '<div style="min-height:70vh;display:flex;align-items:center;justify-content:center"><form id="fdn" class="kinh cd" style="width:min(420px,100%);padding:24px;gap:14px">' +
-    '<span class="mat">KV 40909 · Quốc Nam</span><h1 style="margin:0;font-size:30px;font-weight:800">App KV</h1>' +
-    '<label style="display:flex;flex-direction:column;gap:6px"><span class="lb">Mã truy cập</span><input id="ma" type="password" autocomplete="current-password" class="tim" placeholder="Dán mã truy cập"></label>' +
+    '<span class="mat">KV 40909 · Quốc Nam</span><h1 style="margin:0;font-size:30px;font-weight:800">Sức Khỏe STR</h1>' +
+    '<label style="display:flex;flex-direction:column;gap:6px"><span class="lb">Mã Soi Điểm</span><input id="ma" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" class="tim" placeholder="Nhập mã đang dùng cho Soi Điểm"></label>' +
     (S.loi ? '<div class="loi">' + esc(S.loi) + '</div>' : '') +
-    '<button type="submit" style="min-height:48px;border:0;border-radius:14px;background:#0A8A47;color:#FFF;font-weight:800;font-size:15px">Vào</button>' +
-    '<span class="note">Máy này sẽ nhớ mã. Số chỉ trả về khi đúng mã.</span></form></div>';
+    '<button type="submit" id="vao" style="min-height:48px;border:0;border-radius:14px;background:#0A8A47;color:#FFF;font-weight:800;font-size:15px">Vào</button>' +
+    '<span class="note">Dùng chung mã với app Soi Điểm. Nhập 1 lần, máy nhớ cho cả hai app.</span></form></div>';
 }
 function ganDN() {
   var i = document.getElementById('ma'), f = document.getElementById('fdn'); if (!f) return;
-  f.onsubmit = function (e) { e.preventDefault(); var v = i.value.trim(); if (!v) return; S.k = v; S.dn = false; S.loi = null; luu('kv_k', v); S.d = null; tai(S.kieu); };
+  f.onsubmit = function (e) {
+    e.preventDefault(); var v = i.value.trim(), nb = document.getElementById('vao'); if (!v || nb.disabled) return;
+    nb.disabled = true; nb.textContent = 'Đang kiểm mã…';
+    khoaTuMa(v).then(function (k) {
+      if (!k) { S.loi = 'Mã không đúng. Nhập đúng mã đang dùng cho Soi Điểm.'; ve(); return; }
+      luu('mb_k', k); luu('kv_ra', null); S.phien++; S.sh = {}; S.shop = null; S.k = k; S.tuLuu = false; S.dn = false; S.loi = null; S.d = null; tai(S.kieu);
+    }).catch(function (er) { S.loi = String(er && er.message || er); ve(); });
+  };
 }
 
 // ---------- HOM NAY
 function veHom(d, c, P, vc) {
   var k = d.ky, T = c.T, pDT = pc(T.dt, T.dtc), h = '';
-  var doiKy = function (kk) { return function () { if (S.kieu !== kk) { S.d = null; S.d2 = null; S.sh = {}; tai(kk); } }; };
+  var doiKy = function (kk) { return function () { if (S.kieu !== kk) { S.phien++; S.d = null; S.d2 = null; S.sh = {}; tai(kk); } }; };
   var seg = '<div class="seg kinh" role="group" aria-label="So sánh với">' +
     '<button class="' + (S.kieu === 'ck' ? 'on' : '') + '" aria-pressed="' + (S.kieu === 'ck') + '" ' + nut(doiKy('ck')) + '>Cùng kỳ tháng trước</button>' +
     '<button class="' + (S.kieu === 'tr' ? 'on' : '') + '" aria-pressed="' + (S.kieu === 'tr') + '" ' + nut(doiKy('tr')) + '>' + k.N + ' ngày trước</button>' +
@@ -516,7 +549,8 @@ function veTDst(d, o) {
 // ---------- mo app
 var rongCu = window.innerWidth >= 760;
 window.addEventListener('resize', function () { clearTimeout(window._rs); window._rs = setTimeout(function () { var r = window.innerWidth >= 760; if (r !== rongCu) { rongCu = r; if (!r && S.tuChon) { S.shop = null; S.tuChon = false; } ve(); } }, 150); });
-S.k = doc('kv_k') || '';
+luu('kv_k', null);   // ma rieng app KV v2: bo tu v3
+if (!doc('kv_ra') && doc('mb_k')) { S.k = doc('mb_k'); S.tuLuu = true; }   // may da mo Soi Diem: vao thang
 if (S.k) tai('ck'); else { S.dn = true; ve(); }
 </script>
 </body>
