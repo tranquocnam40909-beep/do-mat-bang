@@ -295,11 +295,11 @@ function hien(k) {
     $('kl').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này. Vẫn xem được shop lân cận ở thẻ LÂN CẬN.</div>'; $('bang_noc').innerHTML = '<div class="mo">Chưa có dữ liệu nóc nhà cho điểm này.</div>';
   }
 }
-// ---------- THUC DIA (ban thu 07/12/2026, anh Nam gat 'so 1'): nhap so noc dem tay -> tinh lai luot bill + luu so thuc dia (Google Sheet qua script do-mat-bang-link)
-var CHO_TD = null, SO_TD = 'https://script.google.com/macros/s/AKfycbzlGHLY4MR_SAiyweaYfV7kr6588cbb9v7rhM6bo3w7oJXnXSaEAj8_prDKf_BbbTLHgA/exec';   // script rieng soi-diem-so-thuc-dia (TOOLS\\trien_khai\\_tao_sotd.py), dung chung khoa k cua do-mat-bang-link
+// ---------- THUC DIA (ban thu 07/12/2026, anh Nam gat 'so 1'): nhap so noc dem tay -> tinh lai luot bill. Anh Nam 07/12 toi: KHONG luu so (da bo phan so thuc dia).
+var CHO_TD = null;
 function tdSo(id) { var v = parseInt(String(($(id) || {}).value || '').replace(/[^\d]/g, ''), 10); return v > 0 ? v : 0; }
 function tdDoc() { var n = [tdSo('td5'), tdSo('td1'), tdSo('td2')]; TD = n[0] > 0 ? { n: n } : null; }
-function tdBo() { TD = null; ['td5', 'td1', 'td2'].forEach(function (i) { if ($(i)) $(i).value = ''; }); if ($('td_bao')) $('td_bao').textContent = ''; }
+function tdBo() { TD = null; ['td5', 'td1', 'td2'].forEach(function (i) { if ($(i)) $(i).value = ''; }); }
 function tdHien(k) {
   var b = $('td_ss'); if (!b) return; var sn = k && k.sn;
   if (!sn || !sn.td) { b.innerHTML = ''; b.hidden = true; return; }
@@ -307,32 +307,6 @@ function tdHien(k) {
   TD.n.forEach(function (x, i) { if (x > 0 && k.n[i] > 0) d.push(ten[i] + ': thực địa ' + so(x) + ' / bản đồ ' + so(k.n[i]) + ' = <b>× ' + so(x / k.n[i], 2) + '</b>'); });
   b.hidden = false; b.innerHTML = d.join('<br>') + '<br>Lượt bill <b>' + so(sn.bill) + '</b> / ngày (theo bản đồ ' + so(sn.billBd) + ').';
 }
-function tdGoi(d) {   // GET de doc duoc ket qua (script tra JSON, co CORS); loi mang -> giu tren may, lan mo sau tu gui lai
-  if (!DL.gm || !DL.gm.k) return Promise.reject(new Error('chưa có khóa'));
-  return fetch(SO_TD + '?k=' + encodeURIComponent(DL.gm.k) + '&a=td&d=' + encodeURIComponent(JSON.stringify(d))).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) { var e = new Error(j && j.loi || 'sổ không nhận'); e.han = !!(j && j.loi && !/may chu/.test(j.loi)); throw e; } return j; });
-}
-function tdCho() { try { return JSON.parse(doc('mb_td_cho') || '[]'); } catch (e) { return []; } }
-async function tdGuiCho() {   // gui lai so chua gui; da gui (hoac so tu choi han: khoa, toa do...) thi bo khoi hang cho. Doc lai hang cho SAU khi gui de khong de mat dong vua them.
-  var a = tdCho(), xong = {};
-  for (var i = 0; i < a.length; i++) { try { await tdGoi(a[i]); xong[a[i].id] = 1; } catch (e) { if (e && e.han) xong[a[i].id] = 1; } }
-  var con = tdCho().filter(function (x) { return !xong[x.id]; }).slice(-50); if (con.length) luu('mb_td_cho', JSON.stringify(con)); else xoa('mb_td_cho');
-}
-async function tdLuu() {
-  tdDoc(); if (CHO_TD) { clearTimeout(CHO_TD); CHO_TD = null; await chay(); }   // vua go so ma chua tinh lai -> tinh xong moi gui
-  var k = KQ, bao = $('td_bao');
-  if (!k || !DIEM) { bao.textContent = 'Ghim điểm trước đã.'; return; }
-  if (!TD) { bao.textContent = 'Nhập số nóc trong 500 m trước khi lưu.'; $('td5').focus(); return; }
-  var ng = String($('td_nguoi').value).trim(); if (!ng) { bao.textContent = 'Nhập tên người đếm.'; $('td_nguoi').focus(); return; }
-  luu('mb_td_nguoi', ng);
-  var sn = k.sn || {}, d = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc: new Date().toISOString(), nguoi: ng, ngay: $('td_ngay').value || '', lat: +DIEM.lat.toFixed(6), lng: +DIEM.lng.toFixed(6), ghichu: String($('o_ghichu').value || '').trim(),
-    td: TD.n, bd: [k.n200, k.n[0], k.n[1], k.n[2]], bill_td: sn.bill, bill_bd: sn.billBd, thue: k.thue || 0, nhan: k.dg ? k.dg.muc[1] : '', bhx: k.gan1 ? k.gan1.ten + ' (' + Math.round(k.gan1.d) + ' m)' : '',
-    cho: sn.cho ? sn.cho.ten + ' (' + Math.round(sn.cho.d) + ' m)' : '', trung: k.chinh ? (k.chinh.ma || '') + ' ' + k.chinh.ten : '', bill_that: k.chinh && k.chinh.bill || '', ban: BAN_TD };
-  $('td_luu').disabled = true; bao.textContent = 'Đang lưu...';
-  try { await tdGoi(d); bao.innerHTML = '<span class="c-xanh">Đã lưu vào sổ thực địa.</span>'; }
-  catch (e) { if (e && e.han) { bao.innerHTML = '<span class="c-do">Sổ không nhận: ' + esc(e.message) + '</span>'; return; } var a = tdCho(); a.push(d); luu('mb_td_cho', JSON.stringify(a.slice(-50))); bao.innerHTML = '<span class="c-cam">Chưa gửi được (' + esc(e.message || e) + '). Đã giữ trên máy, lần mở app sau tự gửi lại.</span>'; }
-  finally { $('td_luu').disabled = false; }
-}
-var BAN_TD = 'thu-0712';
 function cauChinh(k) { return k.chinh.loai === 'sm' ? 'Điểm ghim trùng BHX ' + k.chinh.ten + ' (' + nhanSm(k.chinh) + ')' : 'Đang đo lại shop có sẵn ' + k.chinh.ten; }
 function thangNam(s) { return s && s.length >= 7 ? s.slice(5, 7) + '/' + s.slice(0, 4) : '?'; }
 function banChep(k) {
@@ -509,8 +483,7 @@ async function vao(d) {
   donLuuCu(); taoBanDo(); veCachTinh(); $('s_kq').hidden = false; chonTab('kl'); dauThue(); if ($('xuat_khung')) $('xuat_khung').hidden = true;
   $('tom').innerHTML = '<div class="mo">Chưa có điểm ghim. Chạm vào bản đồ, dán link Google Maps hoặc bấm "Lấy vị trí hiện tại" để đo. Nhớ nhập giá thuê.</div>';
   var h = docToaDo(location.hash); if (h && h !== 'link') { var t = (location.hash.match(/,t=([\d.]+)/) || [])[1]; if (t) $('o_thue').value = t; datDiem(h[0], h[1]); }
-  if ($('td_nguoi')) { $('td_nguoi').value = doc('mb_td_nguoi') || ''; var nd = new Date(); $('td_ngay').value = nd.getFullYear() + '-' + ('0' + (nd.getMonth() + 1)).slice(-2) + '-' + ('0' + nd.getDate()).slice(-2); }
-  if (tdCho().length) tdGuiCho().catch(function () {});   // so thuc dia chua gui duoc lan truoc
+  xoa('mb_td_cho'); xoa('mb_td_nguoi');   // 07/12 toi: bo phan luu so thuc dia -> don du lieu tam cua ban co nut Luu
 }
 function ganSuKien() {
   $('mo').onclick = async function () {
@@ -549,7 +522,6 @@ function ganSuKien() {
   $('o_td').addEventListener('input', hienXoa);
   $('b_xoa').onclick = function () { $('o_td').value = ''; hienXoa(); $('o_td').focus(); };
   ['td5', 'td1', 'td2'].forEach(function (i) { if ($(i)) $(i).oninput = function () { tdDoc(); clearTimeout(CHO_TD); CHO_TD = setTimeout(function () { CHO_TD = null; chay(); }, 600); }; });
-  if ($('td_luu')) $('td_luu').onclick = tdLuu;
   $('o_thue').oninput = function () { dauThue(); clearTimeout(CHO_THUE); CHO_THUE = setTimeout(function () { CHO_THUE = null; chay(); }, 500); };
   $('b_thoat').onclick = function () { if (confirm('Xóa mã truy cập đã nhớ trên máy này?')) { xoa('mb_k'); location.reload(); } };
   [].forEach.call($('tab').children, function (b) { b.onclick = function () { chonTab(b.getAttribute('data-t')); }; });
