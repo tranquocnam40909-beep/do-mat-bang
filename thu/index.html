@@ -115,6 +115,9 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .cua-d.qua i { color: var(--xanh); } .cua-d.truot i, .cua-d.truot b { color: var(--do); } .cua-d.cho i { color: var(--mo); }
 .snb.td2 td { white-space: normal; } .snb.td2 td:first-child { white-space: nowrap; font-weight: 700; }
 .thue-tl { font-size: 13px; margin-top: 6px; line-height: 1.45; } .thue-tl .c-xanh { color: var(--xanh); } .thue-tl .c-do { color: var(--do); }
+.td-khung { border: 1.5px solid var(--xanh); border-radius: 12px; padding: 10px; margin-top: 12px; background: #fff; } .td-t { font-weight: 800; font-size: 13.5px; color: var(--xanh); letter-spacing: .3px; margin-bottom: 3px; }
+.td-o { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; } .td-o label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--mo); min-width: 0; } .td-o input { width: 100%; min-width: 0; text-align: right; font-weight: 700; }
+.td-ss { background: var(--nen); border-radius: 9px; padding: 7px 8px; font-size: 13px; line-height: 1.5; margin-top: 7px; } .td-khung .hang { margin-top: 7px; } .td-khung .hang input[type=date] { flex: 0 0 auto; width: 150px; }
 .cho-tay { display: flex; gap: 7px; align-items: center; font-size: 13px; margin-top: 7px; line-height: 1.35; } .cho-tay input { width: 18px; height: 18px; flex: none; margin: 0; }
 #ban_thu { background: #7a3e00; color: #fff; text-align: center; font-size: 12.5px; font-weight: 700; padding: 5px 8px; letter-spacing: .02em; }
 </style>
@@ -156,6 +159,15 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
   <div id="t_kl"><div id="tom"></div><div id="kl"></div><details><summary>Cách tính và giới hạn</summary><div id="cachtinh" class="mo"></div></details></div>
   <div id="t_data" hidden><div id="bang_noc"></div>
     <div class="chu-giai"><span><i style="background:#e4572e;border-radius:2px"></i>Nhà gần điểm này nhất</span><span><i style="background:#6b7c8c;border-radius:2px"></i>Nhà gần BHX khác</span><span><i style="background:#0b7a3e"></i>BHX đang bán</span><span id="cg_sm" hidden><i style="background:#d9680c"></i>Mới / sắp mở</span><span><i style="background:#8a8f8c"></i>Đã ngưng bán</span></div>
+    <div class="td-khung" id="td_khung">
+      <div class="td-t">ĐẾM THỰC ĐỊA</div>
+      <div class="mo">Nhập số nóc nhà đếm thực tế quanh điểm ghim. Có số 500 m là app tính lại lượt bill theo số này.</div>
+      <div class="td-o"><label><span>500 m</span><input id="td5" inputmode="numeric" placeholder="bắt buộc" autocomplete="off"></label><label><span>1 km</span><input id="td1" inputmode="numeric" placeholder="nếu có" autocomplete="off"></label><label><span>2 km</span><input id="td2" inputmode="numeric" placeholder="nếu có" autocomplete="off"></label></div>
+      <div id="td_ss" class="td-ss" hidden></div>
+      <div class="hang"><input id="td_nguoi" placeholder="Người đếm" maxlength="40" autocomplete="off"><input id="td_ngay" type="date"></div>
+      <button id="td_luu" class="nut" style="width:100%;margin-top:7px">Lưu vào sổ thực địa</button>
+      <div id="td_bao" class="mo" style="margin-top:5px"></div>
+    </div>
   </div>
   <div id="t_lc" hidden><div id="bang_lc"></div></div>
   <div class="xuat" id="xuat_khung">
@@ -175,6 +187,6 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=12t8"></script>
+<script src="app.js?v=12t9"></script>
 </body>
 </html>
