@@ -105,7 +105,19 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .o3 span i { font-style: normal; font-weight: 700; } td small.c-xanh, td small.c-vang, td small.c-cam, td small.c-do { font-weight: 700; } td small.c-xanh { color: var(--xanh); } td small.c-vang { color: var(--vang); } td small.c-cam { color: var(--cam); }
 .xuat { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--vien); }
 #cho { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); background: rgba(23,37,28,.9); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 9999; font-weight: 700; }
-@media (min-width: 900px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } #bando { height: 56vh; max-height: 640px; } }
+/* Man to (09/12, anh Nam): tu 640px chia 2 cot, ap moi man to: Fold mo, tablet, laptop, man ngoai. Duoi 640px giu 1 cot nhu dien thoai. */
+@media (min-width: 640px) {
+  main { max-width: 1180px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  #bando { height: 46vh; min-height: 220px; max-height: 560px; }
+}
+@media (min-width: 640px) and (max-width: 899px) { main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .hang2 { grid-template-columns: 1fr; } }
+@media (min-width: 640px) and (min-height: 560px) {
+  main > .the:first-child { position: sticky; top: 8px; max-height: calc(100vh - 16px); max-height: calc(100svh - 16px); overflow-y: auto; }
+  main > .the:first-child:has(input:focus) { position: static; max-height: none; overflow: visible; }
+  #bando { max-height: 640px; min-height: 180px; height: clamp(180px, calc(100vh - 260px), 640px); height: clamp(180px, calc(100svh - 260px), 640px); }
+}
+@media (min-width: 1200px) { main { max-width: 1440px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; } }
+@media (min-width: 1700px) { main { max-width: 1680px; } }
 .sn small { display: block; color: var(--mo); font-size: 11.5px; } .sn { background: var(--nen); border-radius: 9px; padding: 7px 8px; font-size: 13.5px; line-height: 1.45; margin-top: 6px; } .snb th, .snb td { padding: 5px 3px; white-space: nowrap; } .snb th { vertical-align: bottom; line-height: 1.2; } .snb td b { font-weight: 800; }
 .cua { background: var(--nen); border-radius: 9px; padding: 7px 8px; margin-top: 6px; font-size: 13px; }
 .cua-t { font-weight: 800; margin-bottom: 3px; }
