@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phòng giả lập màn hình</title>
+<style>
+:root { --xanh: #0b7a3e; --xanh2: #e3f1e7; --nen: #eef2ee; --chu: #17251c; --mo: #5d6b62; --vien: #d5ded7; --cam: #d9680c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--chu); background: var(--nen); }
+header { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--vien); padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+header h1 { margin: 0; font-size: 17px; font-weight: 800; color: #075c2e; white-space: nowrap; }
+header h1 b { color: #c98a00; }
+.nhom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nhom > span { font-size: 12px; font-weight: 700; color: var(--mo); }
+select, button { font: inherit; font-size: 13px; }
+select { padding: 5px 8px; border: 1px solid var(--vien); border-radius: 8px; background: #fff; }
+.chip { border: 1px solid var(--vien); background: #fff; color: var(--chu); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-weight: 600; }
+.chip.on { background: var(--xanh); border-color: var(--xanh); color: #fff; }
+.bat { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bat input { width: 16px; height: 16px; margin: 0; accent-color: var(--xanh); }
+#bao { font-size: 12px; color: var(--mo); flex-basis: 100%; }
+#bao b { color: var(--xanh); }
+main { padding: 14px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.may { background: #fff; border: 1px solid var(--vien); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; transition: box-shadow .2s, border-color .2s; }
+.may.dang { border-color: var(--xanh); box-shadow: 0 0 0 2px var(--xanh); }
+.may .tren { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.may .ten { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.may .co { font-size: 11.5px; color: var(--mo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.may .nut { display: flex; gap: 4px; flex: none; }
+.may .nut button { border: 1px solid var(--vien); background: var(--xanh2); color: var(--xanh); border-radius: 7px; padding: 3px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.khung { position: relative; overflow: hidden; border-radius: 8px; background: #f7f9f7; outline: 1px solid var(--vien); transition: width .45s ease, height .45s ease; }
+.khung iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #fff; transition: width .45s ease, height .45s ease; }
+.nhan { position: absolute; right: 6px; bottom: 6px; background: rgba(23,37,28,.78); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; pointer-events: none; }
+.goiy { font-size: 12px; color: var(--mo); padding: 0 14px 18px; max-width: 1100px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phòng <b>giả lập</b></h1>
+  <div class="nhom"><span>App</span><select id="app">
+    <option value="../kv/">Sức Khỏe STR</option>
+    <option value="../">Soi Điểm</option>
+    <option value="../thu/">Soi Điểm bản thử</option>
+  </select></div>
+  <div class="nhom" id="bo"><span>Bộ màn</span></div>
+  <div class="nhom" id="ds"><span>Màn</span></div>
+  <div class="nhom">
+    <label class="bat"><input type="checkbox" id="dongbo" checked>Đồng bộ thao tác</label>
+    <label class="bat"><input type="checkbox" id="cuon" checked>Cuộn theo khối</label>
+    <span>Cỡ xem</span><select id="ty"><option value="0">Vừa màn</option><option value="0.35">35%</option><option value="0.5">50%</option><option value="0.65">65%</option><option value="0.8">80%</option><option value="1">100%</option></select>
+  </div>
+  <div id="bao"></div>
+</header>
+<main id="san"></main>
+<div class="goiy">Bấm, chọn, lọc ở màn nào cũng được: các màn còn lại tự làm theo (chỉ app Sức Khỏe STR). Cuộn tới khối nào, các màn khác nhảy tới đúng khối đó. Nút <b>Gập / Mở</b> đổi bề ngang như mở máy gập, nút <b>Xoay</b> đổi dọc - ngang: xem app co giãn ngay lúc đổi. Cỡ màn là bề ngang trình duyệt thật (CSS px), không phải số điểm ảnh của máy. Giả lập không thay được máy thật ở 3 chỗ: bàn phím ảo, thanh địa chỉ co giãn khi cuộn, cỡ chữ chỉnh trong máy.</div>
+<script>
+var MAY = {
+  dt:   {ten: 'Điện thoại', w: 390, h: 844},
+  dt2:  {ten: 'Android lớn', w: 412, h: 915},
+  foldg:{ten: 'Fold gập', w: 412, h: 760, gap: 841},
+  fold: {ten: 'Fold mở', w: 841, h: 760, gap: 412},
+  fold6:{ten: 'Fold mở (681)', w: 681, h: 760, gap: 412},
+  ngang:{ten: 'Điện thoại ngang', w: 915, h: 412},
+  tab:  {ten: 'Tablet dọc', w: 820, h: 1180},
+  lap:  {ten: 'Laptop', w: 1366, h: 768},
+  lon:  {ten: 'Màn lớn', w: 1920, h: 1080}
+};
+var BO = {
+  'Bộ 3': ['dt2', 'fold', 'lap'],
+  'Màn gập': ['foldg', 'fold6', 'fold'],
+  'Điện thoại': ['dt', 'dt2', 'ngang'],
+  'Đủ bộ': ['dt2', 'foldg', 'fold6', 'fold', 'ngang', 'tab', 'lap', 'lon']
+};
+var KEYS = ['tab', 'shop', 'loc', 'tim', 'them', 'ngDu', 'tuChon', 'stBang', 'tcAsc', 'tcSk', 'tdAsc', 'tdSk', 'tdLoc', 'tdTim', 'mtSel', 'mtNg', 'ggNgM'];
+var chon = [], khung = {}, dang = null, snapCu = '', khoaDB = 0;
+var $ = function (id) { return document.getElementById(id); };
+function doc(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function luu(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function veNut() {
+  $('bo').innerHTML = '<span>Bộ màn</span>' + Object.keys(BO).map(function (b) {
+    var on = BO[b].join() === chon.join(); return '<button class="chip' + (on ? ' on' : '') + '" data-bo="' + b + '">' + b + '</button>'; }).join('');
+  $('ds').innerHTML = '<span>Màn</span>' + Object.keys(MAY).map(function (k) {
+    return '<label class="bat"><input type="checkbox" data-may="' + k + '"' + (chon.indexOf(k) >= 0 ? ' checked' : '') + '>' + MAY[k].ten + '</label>'; }).join('');
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-bo]'); if (b) { chon = BO[b.getAttribute('data-bo')].slice(); luu('gl_chon', chon.join()); dung(); }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.hasAttribute && t.hasAttribute('data-may')) { var k = t.getAttribute('data-may'); chon = Object.keys(MAY).filter(function (x) { return x === k ? t.checked : chon.indexOf(x) >= 0; }); luu('gl_chon', chon.join()); dung(); }
+  if (t.id === 'app') { luu('gl_app', t.value); dung(); }
+  if (t.id === 'ty') { luu('gl_ty', t.value); coGian(); }
+});
+
+function dung() {
+  veNut(); var san = $('san'); san.innerHTML = ''; khung = {}; dang = null; snapCu = '';
+  var src = $('app').value;
+  chon.forEach(function (k) {
+    var m = MAY[k], d = document.createElement('div'); d.className = 'may'; d.dataset.k = k; m.cw = m.w; m.ch = m.h;
+    d.innerHTML = '<div class="tren"><div style="min-width:0"><div class="ten">' + m.ten + '</div><div class="co"></div></div><div class="nut">' +
+      (m.gap ? '<button data-lam="gap">Gập / Mở</button>' : '') + '<button data-lam="xoay">Xoay</button><button data-lam="lai">Tải lại</button></div></div>' +
+      '<div class="khung"><iframe title="' + m.ten + '"></iframe><span class="nhan"></span></div>';
+    san.appendChild(d);
+    var f = d.querySelector('iframe'); khung[k] = {d: d, f: f, m: m};
+    f.addEventListener('load', function () { gan(k); });
+    f.src = src;
+    d.querySelector('.nut').addEventListener('click', function (e) {
+      var l = e.target.getAttribute('data-lam'); if (!l) return;
+      if (l === 'gap') { m.cw = m.cw === m.w ? m.gap : m.w; }
+      if (l === 'xoay') { var t = m.cw; m.cw = m.ch; m.ch = t; }
+      if (l === 'lai') { f.src = src; }
+      coGian();
+    });
+  });
+  coGian();
+}
+
+function coGian() {
+  var ty = parseFloat($('ty').value) || 0, ks = chon.map(function (k) { return khung[k]; });
+  if (!ty) {   // vua man: ca hang may nam tren 1-2 dong, khong qua cao
+    var rong = document.documentElement.clientWidth - 28, tong = ks.reduce(function (a, x) { return a + x.m.cw + 30; }, 0);
+    var cao = Math.max.apply(null, ks.map(function (x) { return x.m.ch; }).concat([1]));
+    ty = Math.min(1, rong / Math.max(1, tong), (window.innerHeight - 150) / cao);
+    if (ty < 0.3) ty = Math.min(1, (rong * 2) / Math.max(1, tong), (window.innerHeight - 150) / cao);
+    ty = Math.max(0.25, ty);
+  }
+  ks.forEach(function (x) {
+    var m = x.m, kh = x.d.querySelector('.khung');
+    x.f.style.width = m.cw + 'px'; x.f.style.height = m.ch + 'px'; x.f.style.transform = 'scale(' + ty + ')';
+    kh.style.width = Math.round(m.cw * ty) + 'px'; kh.style.height = Math.round(m.ch * ty) + 'px';
+    x.d.querySelector('.co').textContent = m.cw + ' × ' + m.ch + ' · xem ' + Math.round(ty * 100) + '%';
+  });
+  setTimeout(nhan, 600);
+}
+window.addEventListener('resize', function () { clearTimeout(window._r); window._r = setTimeout(coGian, 200); });
+
+function nhan() {   // goc phai duoi moi man: app dang hien may cot (doc that tu trong khung)
+  chon.forEach(function (k) {
+    var x = khung[k], n = x.d.querySelector('.nhan'), W; try { W = x.f.contentWindow; } catch (e) { return; }
+    try {
+      var dd = W.document, tran = dd.documentElement.scrollWidth > W.innerWidth + 1, ghi = [W.innerWidth + 'px'];
+      var nav = dd.getElementById('nav');
+      if (nav) {   // Suc Khoe STR: thanh tab nam trai hay duoi, bang co thanh the khong
+        var r = nav.getBoundingClientRect(); ghi.push(r.height > r.width ? 'thanh tab bên trái' : 'thanh tab dưới đáy');
+        var nThe = dd.querySelectorAll('.bthe').length; if (nThe) ghi.push(nThe + ' bảng thành thẻ');
+      } else {
+        var m = dd.querySelector('main'), cot = m ? W.getComputedStyle(m).gridTemplateColumns : 'none';
+        ghi.push(cot && cot !== 'none' && cot.split(' ').length > 1 ? cot.split(' ').length + ' cột' : '1 cột');
+      }
+      if (tran) ghi.push('TRÀN NGANG');
+      n.textContent = ghi.join(' · ');
+      n.style.background = tran ? 'rgba(198,40,40,.9)' : '';
+    } catch (e) { n.textContent = ''; }
+  });
+}
+
+function gan(k) {   // nghe thao tac trong khung (cung ten mien github.io nen doc duoc)
+  var x = khung[k], W, D; try { W = x.f.contentWindow; D = W.document; } catch (e) { $('bao').innerHTML = 'Không đọc được trong khung (khác tên miền).'; return; }
+  ['pointerdown', 'keydown', 'change', 'wheel', 'touchstart'].forEach(function (ev) {
+    D.addEventListener(ev, function () { if (dang !== k) { dang = k; chon.forEach(function (j) { khung[j].d.classList.toggle('dang', j === k); }); } }, true);
+  });
+  W.addEventListener('scroll', function () { if (dang !== k || !$('cuon').checked || Date.now() < khoaDB) return; clearTimeout(x._c); x._c = setTimeout(function () { cuonTheo(k); }, 220); }, {passive: true});
+  W.addEventListener('resize', function () { setTimeout(nhan, 400); });
+  setTimeout(nhan, 1500);
+}
+
+function anh(W) { var S = W.S, o = {}; if (!S) return null; KEYS.forEach(function (k) { o[k] = S[k] === undefined ? null : S[k]; }); o.kieu = S.kieu; return o; }
+function apVao(W, s) {
+  var S = W.S; if (!S || !S.d || typeof W.ve !== 'function') return false;
+  var doi = false;
+  if (s.kieu && s.kieu !== S.kieu && typeof W.tai === 'function') { W.tai(s.kieu); doi = true; }
+  var shopMoi = false;
+  KEYS.forEach(function (k) {
+    var a = JSON.stringify(S[k] === undefined ? null : S[k]), b = JSON.stringify(s[k]);
+    if (a !== b) { S[k] = s[k] === null ? (k === 'shop' ? null : undefined) : JSON.parse(b); doi = true; if (k === 'shop') shopMoi = true; }
+  });
+  if (shopMoi && s.shop && typeof W.taiShop === 'function') W.taiShop(s.shop);
+  if (doi) { W.ve(); W.scrollTo(0, 0); }
+  return doi;
+}
+setInterval(function () {   // dong bo: man dang bam doi trang thai -> cac man khac lam theo
+  if (!$('dongbo').checked || !dang || !khung[dang]) return;
+  var W; try { W = khung[dang].f.contentWindow; } catch (e) { return; }
+  var s = W && anh(W); if (!s) { $('bao').innerHTML = 'App này chưa đồng bộ thao tác được (chỉ Sức Khỏe STR). Vẫn xem co giãn bình thường.'; return; }
+  var j = JSON.stringify(s); if (j === snapCu) return; snapCu = j;
+  var n = 0; chon.forEach(function (k) { if (k === dang) return; try { if (apVao(khung[k].f.contentWindow, s)) n++; } catch (e) {} });
+  $('bao').innerHTML = 'Đang bấm ở <b>' + MAY[dang].ten + '</b>' + (n ? ' · ' + n + ' màn làm theo: tab ' + (s.tab || '') + (s.shop ? ', siêu thị ' + s.shop : '') : '');
+  khoaDB = Date.now() + 600; setTimeout(nhan, 700);
+}, 350);
+
+function dauKhoi(D, W) {   // khoi dang nam tren cung man hinh
+  var hs = [].slice.call(D.querySelectorAll('h1, h2, h3, .tit, summary')).filter(function (e) { return e.offsetParent && e.textContent.trim(); });
+  var tot = null, gan = 1e9; hs.forEach(function (e) { var t = e.getBoundingClientRect().top; if (t > -40 && t < gan) { gan = t; tot = e; } });
+  return tot;
+}
+function cuonTheo(k) {
+  var W = khung[k].f.contentWindow, D = W.document;
+  if (W.scrollY < 30) { chon.forEach(function (j) { if (j !== k) try { khung[j].f.contentWindow.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) {} }); return; }
+  var h = dauKhoi(D, W); if (!h) return; var chu = h.textContent.trim().replace(/\s+/g, ' ');
+  chon.forEach(function (j) {
+    if (j === k) return;
+    try {
+      var W2 = khung[j].f.contentWindow, D2 = W2.document;
+      var t = [].slice.call(D2.querySelectorAll('h1, h2, h3, .tit, summary')).filter(function (e) { return e.offsetParent && e.textContent.trim().replace(/\s+/g, ' ') === chu; })[0];
+      if (t) W2.scrollTo({top: Math.max(0, t.getBoundingClientRect().top + W2.scrollY - 8), behavior: 'smooth'});
+    } catch (e) {}
+  });
+}
+
+(function () {
+  var a = doc('gl_app'); if (a && [].some.call($('app').options, function (o) { return o.value === a; })) $('app').value = a;
+  var t = doc('gl_ty'); if (t) $('ty').value = t;
+  var c = (doc('gl_chon') || '').split(',').filter(function (k) { return MAY[k]; }); chon = c.length ? c : BO['Bộ 3'].slice();
+  dung();
+})();
+</script>
+</body>
+</html>
