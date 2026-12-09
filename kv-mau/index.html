@@ -194,6 +194,7 @@ button.dong{width:100%;background:none;border-left:0;border-right:0;border-botto
 .nhay::-webkit-scrollbar{display:none}
 .nhay button{flex:0 0 auto;border:1px solid rgba(14,59,42,.10);background:rgba(255,255,255,.9);border-radius:999px;min-height:36px;padding:0 13px;font-size:12px;font-weight:700;color:#2D4237}
 .nhay button:hover{background:#FFF;color:var(--xanhc)}
+.chonth .xepth{margin:0}.chonth select{min-width:190px}
 .kpi3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
 .nhom>.the{grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
 .luoi2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
@@ -265,7 +266,7 @@ function spNgan(t) { t = String(t || ''); return t.length > 42 ? t.slice(0, 40) 
 
 // ---------- goi may chu
 function goiMC(req) {
-  req.k = S.k; var ph = S.phien, treo = function () { return new Promise(function () {}); };   // phan hoi cua phien cu (da dang xuat / doi ma) -> bo, khong ve, khong luu
+  req.k = S.k; if (S.th && req.a !== 'w') req.th = S.th; var ph = S.phien, treo = function () { return new Promise(function () {}); };   // phan hoi cua phien cu (da dang xuat / doi ma) -> bo, khong ve, khong luu
   var p = (window.google && google.script && google.script.run) ? new Promise(function (ok, hong) { google.script.run.withSuccessHandler(ok).withFailureHandler(hong).goi(req); })
     : (function () { var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 90000) : 0;   // AG 08/12: 4G yeu khong treo mai
       return fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined}).then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'mạng chậm quá 90 giây' : String(e && e.message || e)); }); })();
@@ -289,11 +290,11 @@ function hetKhoa(r) {   // may chu tu choi khoa. KHONG xoa mb_k (cua Soi Diem).
 }
 function tai(kieu) {
   S.kieu = kieu; S.dang = true; S.loi = null;
-  var cu = doc('kv_d_' + kieu); if (cu && !S.d) try { S.d = JSON.parse(cu); chuanHoa(S.d); S.cu = true; } catch (e) {}
+  var cu = doc('kv_d_' + kieu + (S.th ? '_' + new Date().getFullYear() + '-' + S.th : '')); if (cu && !S.d) try { S.d = JSON.parse(cu); chuanHoa(S.d); S.cu = true; } catch (e) {}
   ve();
   goiMC({a: 'lay', kieu: kieu}).then(function (d) {
     if (hetKhoa(d)) return; if (!d || !d.ok) throw new Error(d && d.loi || 'không rõ');
-    luu('kv_d_' + kieu, JSON.stringify(d)); chuanHoa(d); S.d = d; S.cu = false; S.dang = false; ve(); tai2(kieu);
+    luu('kv_d_' + kieu + (S.th ? '_' + new Date().getFullYear() + '-' + S.th : ''), JSON.stringify(d)); if (!S.th) S.thMax = +String(d.moi.dt).slice(5, 7); chuanHoa(d); S.d = d; S.cu = false; S.dang = false; ve(); tai2(kieu);
   }).catch(function (e) { S.dang = false; S.loi = String(e && e.message || e); ve(); });
 }
 function tai2(kieu) {
@@ -313,7 +314,7 @@ function chuanHoa(d) {   // ky so sanh lech so ngay (31 so 30) -> quy ve cung so
     ['ng_giam', 'ng_tang'].forEach(function (k) { if (x[k]) x[k] = x[k].filter(function (r) { return !RAC[r[0]]; }); }); });   // DESIGN muc 8: 'ma - ten' moi cho
   NHOM = {}; (d.nhom || []).forEach(function (r) { NHOM[r.t] = r.l; });
   d.nganh = d.nganh.filter(function (r) { return !RAC[r[0]] && NHOM[r[0]] !== 'KHAC'; });   // nganh rac (ban luu cu tren may)
-  var k = d.ky, f = k.Nb && k.Nb !== k.N ? k.N / k.Nb : 1, kn = d.ky_nganh || k, fn = kn.Nb && kn.Nb !== kn.N ? kn.N / kn.Nb : 1; d.heSo = f;
+  var k = d.ky, f = k.Nb && k.Nb !== k.N && !S.th ? k.N / k.Nb : 1, kn = d.ky_nganh || k, fn = kn.Nb && kn.Nb !== kn.N && !S.th ? kn.N / kn.Nb : 1; d.heSo = f;   // DE_50: thang da qua so tron thang nhu web
   if (f !== 1) d.st.forEach(function (x) { x.dtc *= f; x.onlc *= f; x.bic *= f; });
   if (fn !== 1) { d.nganh.forEach(function (r) { r[2] *= fn; }); d.st.forEach(function (x) { (x.ng_giam || []).concat(x.ng_tang || []).forEach(function (r) { r[2] *= fn; }); }); }
 }
@@ -445,11 +446,9 @@ function ganDN() {
 function veHom(d, c, P, vc) {
   var k = d.ky, T = c.T, pDT = pc(T.dt, T.dtc), h = '';
   var doiKy = function (kk) { return function () { if (S.kieu !== kk) { S.phien++; S.d = null; S.d2 = null; S.sh = {}; S.w = {}; tai(kk); } }; };
-  var seg = '<div class="seg kinh" role="group" aria-label="So sánh với">' +
-    '<button class="' + (S.kieu === 'ck' ? 'on' : '') + '" aria-pressed="' + (S.kieu === 'ck') + '" ' + nut(doiKy('ck')) + '>Cùng kỳ tháng trước</button>' +
-    '<button class="' + (S.kieu === 'tr' ? 'on' : '') + '" aria-pressed="' + (S.kieu === 'tr') + '" ' + nut(doiKy('tr')) + '>' + k.N + ' ngày trước</button>' +
-    '<button disabled title="Kho chỉ có dữ liệu từ 01/01/2026">Năm trước</button></div>';
-  h += dauTrang('KV 40909 · Quốc Nam', 'Tổng quan', moc(d) + ' · ' + (c.ncu + c.moi.n) + ' siêu thị đang bán (' + c.ncu + ' cũ + ' + c.moi.n + ' mới)', seg);
+  var thMax = S.thMax || k.thang, dsT = []; if (S.th && S.th >= thMax) S.th = null; for (var t = thMax; t >= 1; t--) dsT.push([String(t), 'Tháng ' + t + (t === thMax ? ' (đang chạy)' : '')]);
+  var seg = '<div class="chonth">' + boLoc('Xem', dsT, String(S.th || thMax), function (v) { var n = +v; S.th = n === thMax ? null : n; S.phien++; S.d = null; S.d2 = null; S.sh = {}; S.w = {}; S.shop = null; tai('ck'); }) + '</div>';   // 09/12 anh Nam: xem theo thang nhu web
+  h += dauTrang('KV 40909 · Quốc Nam', 'Tổng quan', (S.th ? 'Tháng ' + k.thang + ' đã qua · số 01 - ' + dm(k.a2) + ' so trọn tháng ' + (k.thang - 1) : moc(d)) + ' · ' + (c.ncu + c.moi.n) + ' siêu thị đang bán (' + c.ncu + ' cũ + ' + c.moi.n + ' mới)', seg);
   if (S.dang) h += '<div class="cho" style="margin:-4px 0 12px">Đang cập nhật số…</div>';
   if (d.heSo && d.heSo !== 1) h += '<p class="note">Kỳ này ' + k.N + ' ngày, kỳ so sánh ' + k.Nb + ' ngày: số kỳ so sánh đã quy về cùng ' + k.N + ' ngày theo bình quân/ngày.</p>';
   // cot A: doanh thu, target thang, nam
@@ -493,13 +492,13 @@ function veHom(d, c, P, vc) {
   var chuaNg = d.chua && d.chua.nganh, G = [
     ['g-kq', 'Kết quả', 'Doanh thu lũy kế, dự kiến tháng, target tháng và năm', '<div class="luoi2">' + A + '</div>'],
     ['g-dl', 'Chỉ số chính', 'DT Online, lượt bill, giá trị bill so ' + nhanKy(k) + ' · DT - giá vốn Fresh (như web)', B],
-    ['g-xem', 'Cần để mắt', 'Việc cần làm, cảnh báo 3 ngày gần nhất, siêu thị hụt nhiều nhất', '<div class="the">' + VIEC + CANH + C + '</div>'],
+    ['g-xem', 'Cần để mắt', S.th ? 'Việc cần làm, siêu thị hụt nhiều nhất (tháng đã qua: không còn cảnh báo 3 ngày)' : 'Việc cần làm, cảnh báo 3 ngày gần nhất, siêu thị hụt nhiều nhất', '<div class="the">' + VIEC + (S.th ? '' : CANH) + C + '</div>'],
     ['g-st', 'Toàn cảnh siêu thị', 'Mọi siêu thị trên một bảng · chạm dòng để mở hồ sơ', '<div class="the">' + veToanCanh(d, P) + '</div>'],
     ['g-ng', 'Cơ cấu & ngành hàng', '3 nhóm lớn, rồi từng ngành · dự kiến tháng = lũy kế ÷ (hôm nay − 1) × ' + k.so_ngay_thang + ' ngày', chuaNg ? '<p class="note" style="padding:6px 4px">Chưa có số ngành tháng mới (ngày đầu tháng).</p>' : '<div class="the">' + veNhomDK() + veNganhDK() + '</div>'],
     ['g-fr', 'FRESH', 'Sức khỏe, giảm giá, sóng giờ, ma trận sản phẩm', '<div class="the">' + veFreshDK() + veGiamGiaDK() + GIO + veMaTran() + '</div>'],
-    ['g-ln', 'Lợi nhuận kế toán', 'LN kế toán Fresh theo nhóm, vị trí trong miền, sản phẩm kéo lỗ', '<div class="the">' + veLNKV(d) + veSPLo() + '</div>'],
+    ['g-ln', 'Lợi nhuận kế toán', 'LN kế toán Fresh theo nhóm, vị trí trong miền, sản phẩm kéo lỗ', '<div class="the">' + ((veLNKV(d) + veSPLo()) || '<p class="note" style="padding:6px 4px">Chưa có số LN kế toán tháng này (kho LN có từ giữa tháng 11/2026).</p>') + '</div>'],
     ['g-vh', 'Vận hành FMCG + Đông mát', 'Số tiền mất đi trong tháng', '<div class="the">' + veVHKV(d, P) + '</div>'],
-    ['g-td', 'Thi đua', 'Toàn cảnh các chương trình tháng này', '<div class="the">' + TDm + '</div>']];
+    ['g-td', 'Thi đua', 'Toàn cảnh các chương trình tháng này', S.th ? '<p class="note" style="padding:6px 4px">Thi đua chỉ có ở tháng đang chạy.</p>' : '<div class="the">' + TDm + '</div>']];
   return h + thanhNhay(G) + G.map(nhomHTML).join('');
 }
 function nhay(id) { var e = document.getElementById(id); if (e) e.scrollIntoView({behavior: 'smooth', block: 'start'}); }
