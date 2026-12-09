@@ -122,10 +122,10 @@ function dung() {
 function coGian() {
   var ty = parseFloat($('ty').value) || 0, ks = chon.map(function (k) { return khung[k]; });
   if (!ty) {   // vua man: ca hang may nam tren 1-2 dong, khong qua cao
-    var rong = document.documentElement.clientWidth - 28, tong = ks.reduce(function (a, x) { return a + x.m.cw + 30; }, 0);
+    var rong = document.documentElement.clientWidth - 28, tong = ks.reduce(function (a, x) { return a + x.m.cw; }, 0), le = ks.length * 34;   // le: vien + khoang cach moi may (khong thu nho)
     var cao = Math.max.apply(null, ks.map(function (x) { return x.m.ch; }).concat([1]));
-    ty = Math.min(1, rong / Math.max(1, tong), (window.innerHeight - 150) / cao);
-    if (ty < 0.3) ty = Math.min(1, (rong * 2) / Math.max(1, tong), (window.innerHeight - 150) / cao);
+    ty = Math.min(1, (rong - le) / Math.max(1, tong), (window.innerHeight - 150) / cao);
+    if (ty < 0.3) ty = Math.min(1, (rong * 2 - le) / Math.max(1, tong), (window.innerHeight - 150) / cao);
     ty = Math.max(0.25, ty);
   }
   ks.forEach(function (x) {
