@@ -163,7 +163,7 @@ function gan(k) {   // nghe thao tac trong khung (cung ten mien github.io nen do
   ['pointerdown', 'keydown', 'change', 'wheel', 'touchstart'].forEach(function (ev) {
     D.addEventListener(ev, function () { if (dang !== k) { dang = k; chon.forEach(function (j) { khung[j].d.classList.toggle('dang', j === k); }); } }, true);
   });
-  W.addEventListener('scroll', function () { if (dang !== k || !$('cuon').checked || Date.now() < khoaDB) return; clearTimeout(x._c); x._c = setTimeout(function () { cuonTheo(k); }, 220); }, {passive: true});
+  W.addEventListener('scroll', function () { if (dang !== k || !$('cuon').checked) return; clearTimeout(x._c); x._c = setTimeout(function () { cuonTheo(k); }, 220 + Math.max(0, khoaDB - Date.now())); }, {passive: true});
   W.addEventListener('resize', function () { setTimeout(nhan, 400); });
   setTimeout(nhan, 1500);
 }
@@ -187,8 +187,8 @@ setInterval(function () {   // dong bo: man dang bam doi trang thai -> cac man k
   var W; try { W = khung[dang].f.contentWindow; } catch (e) { return; }
   var s = W && anh(W); if (!s) { $('bao').innerHTML = 'App này chưa đồng bộ thao tác được (chỉ Sức Khỏe STR). Vẫn xem co giãn bình thường.'; return; }
   var j = JSON.stringify(s); if (j === snapCu) return; snapCu = j;
-  var n = 0; chon.forEach(function (k) { if (k === dang) return; try { if (apVao(khung[k].f.contentWindow, s)) n++; } catch (e) {} });
-  $('bao').innerHTML = 'Đang bấm ở <b>' + MAY[dang].ten + '</b>' + (n ? ' · ' + n + ' màn làm theo: tab ' + (s.tab || '') + (s.shop ? ', siêu thị ' + s.shop : '') : '');
+  var n = 0, doi = 0; chon.forEach(function (k) { if (k === dang) return; try { var W2 = khung[k].f.contentWindow; if (apVao(W2, s)) doi++; if (JSON.stringify(anh(W2)) === j) n++; } catch (e) {} });
+  if (doi) $('bao').innerHTML = 'Đang bấm ở <b>' + MAY[dang].ten + '</b> · ' + n + '/' + (chon.length - 1) + ' màn khác đã làm theo: ' + ({hom: 'Hôm nay', st: 'Siêu thị', ng: 'Ngành & Fresh', td: 'Thi đua'}[s.tab] || s.tab || '') + (s.shop ? ', siêu thị ' + s.shop : '');
   khoaDB = Date.now() + 600; setTimeout(nhan, 700);
 }, 350);
 
