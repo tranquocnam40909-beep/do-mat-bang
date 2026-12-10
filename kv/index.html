@@ -1988,6 +1988,46 @@ th{letter-spacing:.25px}
   padding:10px 14px;border-radius:12px;max-width:min(520px,calc(100% - 32px));box-shadow:0 12px 30px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
 #appToast.hien{opacity:1;pointer-events:auto;cursor:pointer}
 #appToast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
+
+/* 10/12 anh Nam: bang FRESH man hep -> chon nhom chi so, khong vuot ngang */
+.frChon{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:2px 0 10px;background:var(--thead,#eef3ec);border-radius:12px;padding:4px}
+#frCard.gon .frChon{display:grid}
+.frChon button{border:0;background:transparent;color:var(--ink);border-radius:9px;padding:6px 4px;min-height:40px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frChon button.on{background:var(--dgrn);border-color:var(--dgrn);color:#fff}
+#frCard.gon #frTable thead tr:first-child th:not(:first-child){display:none}
+#frCard.gon #frTable{width:100%!important;min-width:0!important}
+#frCard.gon #frTable td,#frCard.gon #frTable th{white-space:normal}
+#frCard.gon[data-v=mom] #frTable td,#frCard.gon[data-v=tl] #frTable td{padding-left:4px!important;padding-right:4px!important;font-size:12.5px}
+@media(max-width:480px){#frCard.gon[data-v=mom] #frTable td:not(:first-child){padding-left:2px!important;padding-right:3px!important;font-size:11.5px;letter-spacing:-.2px}#frCard.gon[data-v=mom] #frTable thead tr:nth-child(2) th::before,#frCard.gon[data-v=tl] #frTable thead tr:nth-child(2) th::before{font-size:10.5px;overflow-wrap:anywhere}}
+@media(max-width:380px){#frCard.gon[data-v=mom] #frTable td:not(:first-child){font-size:10.5px;padding-left:1px!important;padding-right:2px!important}}
+#frCard.gon[data-v=tl] #frTable thead tr:nth-child(2) th,#frCard.gon[data-v=mom] #frTable thead tr:nth-child(2) th{font-size:0!important}
+#frCard.gon[data-v=tl] #frTable thead tr:nth-child(2) th::before,#frCard.gon[data-v=mom] #frTable thead tr:nth-child(2) th::before{content:attr(data-g);font-size:11px;display:block;line-height:1.2}
+#frCard.gon[data-v=dt] #frTable tbody td:not(:nth-child(-n+4)),#frCard.gon[data-v=dt] #frTable thead tr:nth-child(2) th:not(:nth-child(-n+3)){display:none}
+#frCard.gon[data-v=sl] #frTable tbody td:not(:nth-child(1)):not(:nth-child(5)):not(:nth-child(6)):not(:nth-child(7)),#frCard.gon[data-v=sl] #frTable thead tr:nth-child(2) th:not(:nth-child(4)):not(:nth-child(5)):not(:nth-child(6)){display:none}
+#frCard.gon[data-v=tl] #frTable tbody td:not(:nth-child(1)):not(:nth-child(8)):not(:nth-child(10)):not(:nth-child(12)):not(:nth-child(14)):not(:nth-child(16)),#frCard.gon[data-v=tl] #frTable thead tr:nth-child(2) th:not(:nth-child(7)):not(:nth-child(9)):not(:nth-child(11)):not(:nth-child(13)):not(:nth-child(15)){display:none}
+#frCard.gon[data-v=mom] #frTable tbody td:not(:nth-child(1)):not(:nth-child(9)):not(:nth-child(11)):not(:nth-child(13)):not(:nth-child(15)):not(:nth-child(17)),#frCard.gon[data-v=mom] #frTable thead tr:nth-child(2) th:not(:nth-child(8)):not(:nth-child(10)):not(:nth-child(12)):not(:nth-child(14)):not(:nth-child(16)){display:none}
+#frCard.gon #frTable tbody td[colspan]{display:table-cell!important}
+/* 10/12 anh Nam: Thi dua - bo phan Uu tien push; bang theo ST thanh the khi khong du ngang */
+#t12Bang.the .tw{overflow:visible!important;max-height:none!important;border:0!important;box-shadow:none!important;background:transparent!important}
+#t12Bang.the table{display:block;width:100%!important;min-width:0!important}
+#t12Bang.the thead{display:block}
+#t12Bang.the thead tr{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#t12Bang.the thead tr::-webkit-scrollbar{display:none}
+#t12Bang.the thead th{display:block;flex:0 0 auto;white-space:nowrap!important;position:static!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:8px 12px!important;min-height:40px;font-size:12px!important;background:#fff!important;text-align:left!important;cursor:pointer}
+#t12Bang.the thead th .lv{display:none!important}
+#t12Bang.the tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+#t12Bang.the tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+#t12Bang.the tbody tr.tong{grid-column:1/-1;background:var(--grnb)}
+#t12Bang.the tbody td{display:block;border:0!important;padding:7px 6px!important;border-radius:10px;text-align:center!important;min-width:0;white-space:normal!important}
+#t12Bang.the tbody td:first-child{grid-column:1/5;text-align:left!important;font-size:14px;padding:2px 4px 0!important;background:transparent!important;position:static!important}
+#t12Bang.the tbody td:first-child .stlbl{max-width:none!important;white-space:normal!important;overflow:visible!important;display:inline}
+#t12Bang.the tbody td:nth-child(n+2):nth-child(-n+4){grid-column:span 2;grid-row:2}
+#t12Bang.the tbody td[colspan]{grid-column:1/-1}
+#t12Bang.the tbody td:nth-child(n+2):nth-child(-n+4)::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--mut);text-transform:uppercase;letter-spacing:.2px;margin-bottom:3px}
+#t12Bang.the tbody td:nth-child(5),#t12Bang.the tbody td:nth-child(6){grid-row:1;padding:0 2px!important;text-align:right!important;font-size:13px;background:transparent!important}
+#t12Bang.the tbody td:nth-child(5){grid-column:5}#t12Bang.the tbody td:nth-child(6){grid-column:6}
+#t12Bang.the tbody td:nth-child(5)::before,#t12Bang.the tbody td:nth-child(6)::before{content:attr(data-l);display:block;color:var(--mut);font-size:10px;font-weight:600;line-height:1.2;white-space:nowrap}
+#t12Bang.the thead tr::before{content:'Sắp theo';align-self:center;flex:0 0 auto;font-size:12px;color:var(--mut);font-weight:600}
 </style>
 <script>
 /* ===== VO APP (kv-web): dau app, thanh tab, nho lan xem truoc, tu mo, cham nhanh ST, dang nhap, bao loi. Khong dung toi so. */
@@ -2118,6 +2158,54 @@ th{letter-spacing:.25px}
     nk.addEventListener('scroll', het, {passive: true}); window.addEventListener('resize', het);
     var nr = window.namRender; if (nr) window.namRender = function (r) { nc.classList.remove('cho'); return nr.apply(this, arguments); };   // giu cho xong thi bo
     datNam();
+  }
+  // 10/12 anh Nam: so ST DANG BAN (co doanh thu thang dang xem, T3-125) thay so cung "44" cua web. Chi doi chu hien thi, so lay tu layToanCanh web da tai.
+  var scp = document.getElementById('scope'), tct = document.getElementById('tcTitle'), tcMoi = false;
+  function suaScope() {
+    if (!scp) return; var h = scp.innerHTML, m = h.match(/Tổng khu vực( (\d+|…) siêu thị( đang bán)?)?/); if (!m) return;   // DE_59: chua co so (Toan canh loi/rong) -> chi 'Tong khu vuc', khong ket dau …
+    var R = tcMoi && window.__TC && __TC.rows, n = R ? R.filter(function (x) { return x.m && x.m.dt > 0; }).length : null;
+    var moi = n == null ? 'Tổng khu vực' : 'Tổng khu vực ' + n + ' siêu thị đang bán'; if (m[0] !== moi) scp.innerHTML = h.replace(m[0], moi);
+  }
+  if (scp && window.MutationObserver) { new MutationObserver(suaScope).observe(scp, {childList: true, subtree: true, characterData: true}); if (tct) new MutationObserver(function () { tcMoi = true; suaScope(); }).observe(tct, {childList: true, subtree: true, characterData: true}); }
+  var tc3 = window.traCuu; window.traCuu = function () { tcMoi = false; return tc3.apply(this, arguments); };
+  // 10/12 anh Nam: bang FRESH 17 cot. Khung khong du ngang -> chon nhom chi so (Doanh thu / San luong / Ty le % / MoM ty le), khong vuot.
+  var frC = document.getElementById('frCard'), frT = document.getElementById('frTable');
+  if (frC && frT && frT.tHead && frT.tHead.rows.length > 1) {
+    var g = []; [].forEach.call(frT.tHead.rows[0].cells, function (th, i) { if (i) for (var k = 0; k < (th.colSpan || 1); k++) g.push(th.textContent.trim()); });
+    [].forEach.call(frT.tHead.rows[1].cells, function (th, i) { th.setAttribute('data-g', g[i] || ''); });
+    var NHOM = [['dt', 'Doanh thu'], ['sl', 'Sản lượng'], ['tl', 'Tỷ lệ %'], ['mom', 'MoM tỷ lệ']], fv = doc('kvw_fr'); if (!/^(dt|sl|tl|mom)$/.test(fv || '')) fv = 'dt';
+    var frB = el('<div class="frChon">' + NHOM.map(function (x) { return '<button type="button" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>');
+    var frW = frC.querySelector('.twrap'); frC.insertBefore(frB, frW);
+    var datFr = function () { frC.setAttribute('data-v', fv); [].forEach.call(frB.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === fv); b.setAttribute('aria-pressed', b.getAttribute('data-v') === fv ? 'true' : 'false'); }); };
+    frB.addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; fv = b.getAttribute('data-v'); luu('kvw_fr', fv); datFr(); rongBang(); });
+    var vuaFr = function () { if (!frW.clientWidth) return; frC.classList.remove('gon'); var hep = frW.scrollWidth > frW.clientWidth + 8; frC.classList.toggle('gon', hep); rongBang(); };
+    datFr(); A.nghe.push(function () { setTimeout(vuaFr, 320); }); window.addEventListener('resize', vuaFr);
+    if (window.MutationObserver) new MutationObserver(function () { setTimeout(vuaFr, 0); }).observe(document.getElementById('frBody'), {childList: true});
+  }
+  // 10/12 anh Nam: Thi dua T12 - bo phan "Uu tien push - gan muc thuong"; bang theo ST: khung khong du ngang -> moi ST 1 the (3 chuong trinh canh nhau), khong vuot ngang.
+  var t12 = document.getElementById('wa-t12');
+  if (t12 && window.MutationObserver) {
+    var dangSua = false;
+    var suaTD = function () {
+      if (dangSua) return; dangSua = true;
+      try {
+        [].forEach.call(t12.querySelectorAll('h2'), function (h) {
+          if (!/ưu tiên push/i.test(h.textContent)) return;
+          var x = h.nextElementSibling; h.parentNode.removeChild(h);
+          while (x && (x.classList.contains('h2s') || x.classList.contains('tw') || x.classList.contains('tt'))) { var y = x.nextElementSibling; x.parentNode.removeChild(x); x = y; }
+        });
+        var bx = document.getElementById('t12Bang'), tb = bx && bx.querySelector('table');
+        if (tb && tb.tHead && tb.tHead.rows[0]) {
+          var ngan = function (t) { return t.length <= 14 || t.indexOf('&') < 0 ? t : t.split('&').map(function (p) { return p.trim().split(/\s+/).map(function (w) { return /^[A-Z]{1,3}$/.test(w) ? w : w.charAt(0); }).join(''); }).join(' - '); };
+          var L = [].map.call(tb.tHead.rows[0].cells, function (th, i) { var t = (th.childNodes[0] ? th.childNodes[0].textContent : th.textContent).replace(/[▲▼]/g, '').trim(); return i === 5 ? 'Thưởng' : ngan(t); });
+          [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (tr) { [].forEach.call(tr.cells, function (td, i) { if (!td.hasAttribute('data-l')) td.setAttribute('data-l', L[i] || ''); }); });
+          if (bx.clientWidth > 0) bx.classList.toggle('the', bx.clientWidth < 1000);   // bang day du can ~1.000 px; hep hon -> the (nguong co dinh, loc/sap khong nhay)
+        }
+      } finally { dangSua = false; }
+    };
+    new MutationObserver(function () { setTimeout(suaTD, 0); }).observe(t12, {childList: true, subtree: true});
+    window.addEventListener('resize', suaTD);
+    var ws0 = window.waShow; if (ws0) window.waShow = function (t) { var r = ws0.apply(this, arguments); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60); return r; };   // tab vua hien moi do duoc be ngang (Fresh + Thi dua)
   }
   // mo app: tu xem lai ma lan truoc (mac dinh ca khu vuc) + tab lan truoc
   var q0 = doc('kvw_q'); q.value = /^\d{3,7}$/.test(q0 || '') ? q0 : USER_ALL; veChips();   // DE_55 loi 4: chi nho ma so
