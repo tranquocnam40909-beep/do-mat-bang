@@ -57,13 +57,15 @@
       ds.forEach(function (j) { trao(j, d.v); });
     }, function (e) { loi(xong(), e); });
   }
-  function goi(f, args, ok, hong) {
+  function goi(f, args, ok, hong, tho) {   // tho = loi goi cua vo app (vd lay danh sach ST de tim theo ten): khong gan luot
     if (!LOAI[f]) { setTimeout(function () { var e = new Error('app chưa có ' + f); if (hong) hong(e); else if (ok) try { ok(null); } catch (x) {} }, 0); return; }
     var th = new Date().getMonth() + 1, ma = 40909;
     if (LOAI[f] === 1) { ma = String(args[0] == null ? '' : args[0]).trim(); th = args[1];
       if (!/^\d{1,7}$/.test(ma)) { setTimeout(function () { var e = new Error('Chỉ nhận 40909 (cả khu vực) hoặc mã siêu thị'); if (A.baoLoi) A.baoLoi(f, e.message); if (hong) hong(e); else if (ok) try { ok(null); } catch (x) {} }, 0); return; }
     } else if (LOAI[f] === 2) { th = args[0]; }
-    gui({req: {f: f, ma: ma, th: th}, ok: ok, hong: hong, l: (LOAI[f] === 1 || f === 'layToanCanh') ? A.luot : null});
+    gui({req: {f: f, ma: ma, th: th}, ok: ok, hong: hong, l: (!tho && (LOAI[f] === 1 || f === 'layToanCanh')) ? A.luot : null});
+  }
+  A.goiTho = function (f, args, ok, hong) { goi(f, args, ok, hong, true);
   }
   function runner() {
     var s = null, h = null, o = new Proxy({}, {get: function (_, ten) {
@@ -1918,6 +1920,32 @@ th{letter-spacing:.25px}
   #waNav{gap:2px;padding:6px}#waNav button{min-height:46px}
   .chartbox{height:280px}#namChartBox{min-height:220px}
 }
+/* 10/12 toi - tu soi o vai nguoi cam dien thoai (anh Nam: "ve bo cuc em van khong thay nhung thu chua hop ly ha"):
+   o tra cuu 1 hang (bo tieu de trung + nut to), tim ST bang MA hoac TEN, 4 o so 2x2, doanh thu 2 nua canh nhau,
+   Toan canh nam xuong sau Doc nhanh (so thang truoc), bang Nganh vua man, bang rong co mep mo bao "con cot" */
+.topbar h1{display:none}
+.topbar{padding:12px!important}
+.search-row{margin-top:0!important;flex-wrap:nowrap!important;position:relative}
+.search-row input{flex:1 1 auto!important;min-width:0}
+.search-row button{padding:12px 16px!important;flex:0 0 auto!important}
+#appGoiY{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:70;background:#fff;border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);max-height:min(60vh,420px);overflow-y:auto}
+#appGoiY button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--line)}
+#appGoiY button b{color:var(--dgrn);font-variant-numeric:tabular-nums;min-width:52px}
+#appGoiY button:hover{background:var(--grnb)}
+#appGoiY .tr{padding:12px 14px;color:var(--mut);font-size:13px}
+.bento{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"dthero dthero" "kon kbill" "kgt kgv" "docnhanh docnhanh" "nam nam" "nganh nganh" "fresh fresh" "song song" "matran matran" "gg gg" "ggsp ggsp"!important}
+@media(min-width:1080px){.bento{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-areas:"dthero dthero kon kbill" "kgt kgv docnhanh docnhanh" "nam nam nam nam" "nganh nganh nganh nganh" "fresh fresh fresh fresh" "song song matran matran" "gg gg gg gg" "ggsp ggsp ggsp ggsp"!important}}
+#namCard{grid-area:nam;margin-bottom:0!important}
+@media(max-width:480px){
+  .dt2{flex-direction:row!important}
+  .dt2 .half+.half{border-left:1px solid rgba(255,255,255,.28)!important;padding-left:12px!important;margin-left:12px!important;border-top:0!important;padding-top:0!important;margin-top:0!important}
+  .dt2 .bigx{font-size:24px!important}
+  .vx{font-size:21px!important}.cell .kx{font-size:10.5px}
+  .a-nganh table th:first-child,.a-nganh table td:first-child{max-width:108px!important}
+  .a-nganh table th,.a-nganh table td{padding:5px 5px!important}
+}
+.twrap.rong{-webkit-mask-image:linear-gradient(90deg,#000 93%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 93%,rgba(0,0,0,.25))}
+.twrap.rong.het{-webkit-mask-image:none;mask-image:none}
 /* dang nhap + bao loi */
 #appDN{position:fixed;inset:0;z-index:100;background:rgba(19,32,51,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
 #appDN form{background:#fff;border-radius:20px;padding:22px 20px;width:min(380px,100%);box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
@@ -1961,7 +1989,7 @@ th{letter-spacing:.25px}
   function gan() { try { return JSON.parse(doc('kvw_gan') || '[]').filter(function (x) { return /^\d{3,7}$/.test(x); }); } catch (e) { return []; } }
   function veChips() {
     var v = q.value.trim(), L = gan(), h = '<span class="nh">Xem nhanh</span><button data-q="' + USER_ALL + '"' + (v === USER_ALL ? ' class="on"' : '') + '>Cả khu vực</button>';
-    L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + (v === x ? ' class="on"' : '') + '>ST ' + esc2(x) + '</button>'; });
+    L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + (v === x ? ' class="on"' : '') + '>' + esc2(x) + (tenST(x) ? ' · ' + esc2(tenST(x).slice(0, 16)) : '') + '</button>'; });
     chips.innerHTML = h;
   }
   // doi thang o Suc khoe -> tu tra cuu (web phai bam them TRA CUU). Listener cua web cho the Canh bao van chay nhu cu.
@@ -1970,6 +1998,11 @@ th{letter-spacing:.25px}
   var tc = window.traCuu;
   window.traCuu = function () {
     var v = q.value.trim();
+    if (v && !/^\d+$/.test(v)) {   // go ten: 1 ST khop -> lay ma; nhieu -> hien goi y de chon; khong co -> bao
+      var L = tim(v);
+      if (L.length === 1 || (L.length && boDau(L[0][1]) === boDau(v))) { v = L[0][0]; q.value = v; gy.hidden = true; }
+      else { if (A.baoLoi) A.baoLoi('tim', L.length ? 'có ' + L.length + ' siêu thị khớp, chọn 1 trong danh sách' : (DS ? 'không thấy siêu thị "' + v + '"' : 'đang tải danh sách siêu thị, thử lại sau vài giây')); q.focus(); goiY(); return; }
+    }
     var nc2 = document.getElementById('namCard'); if (nc2 && v === USER_ALL && !window.__NAM) { nc2.style.display = ''; nc2.classList.add('cho'); }   // DE_56: giu cho the nam -> het nhay trang
     A.luot++;   // DE_55 loi 1: ket qua tra cuu truoc ve muon thi bo
     var gv = document.getElementById('gvVal'); if (gv) gv.textContent = '…';   // DE_55 loi 3: o Doc nhanh khong doc nham LN Fresh cua ST truoc
@@ -1979,10 +2012,10 @@ th{letter-spacing:.25px}
   // bao loi + dang nhap
   var toast = el('<div id="appToast" role="status"></div>'); document.body.appendChild(toast); var tt2 = 0;
   var TEN = {layKPI: 'Doanh thu', layNganh: 'Ngành hàng', layFresh: 'Fresh', layMaTranSP: 'Ma trận SP', laySongFresh: 'Sóng Fresh', layNhomLon: 'Nhóm lớn', layGiamGia: 'Giảm giá',
-    layGiaVon: 'Giá vốn Fresh', layToanCanh: 'Toàn cảnh', layCanhBao: 'Cảnh báo', layVanHanh: 'Vận hành', layThiDua12: 'Thi đua T12', layNam: 'Toàn cảnh năm', layLNKT3: 'LN kế toán'};
+    layGiaVon: 'Giá vốn Fresh', layToanCanh: 'Toàn cảnh', layCanhBao: 'Cảnh báo', layVanHanh: 'Vận hành', layThiDua12: 'Thi đua T12', layNam: 'Toàn cảnh năm', layLNKT3: 'LN kế toán', tim: 'Tìm siêu thị'};
   toast.addEventListener('click', function () { toast.classList.remove('hien'); });
   head.addEventListener('click', function () { try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } });
-  A.baoLoi = function (f, m) { toast.textContent = 'Chưa tải được ' + (TEN[f] || f) + ': ' + m; toast.classList.add('hien'); clearTimeout(tt2); tt2 = setTimeout(function () { toast.classList.remove('hien'); }, 6000); };
+  A.baoLoi = function (f, m) { toast.textContent = f === 'tim' ? m.charAt(0).toUpperCase() + m.slice(1) : 'Chưa tải được ' + (TEN[f] || f) + ': ' + m; toast.classList.add('hien'); clearTimeout(tt2); tt2 = setTimeout(function () { toast.classList.remove('hien'); }, 6000); };
   A.hienDN = function (ms) {
     var o = document.getElementById('appDN');
     if (!o) {
@@ -1999,6 +2032,45 @@ th{letter-spacing:.25px}
     var m2 = document.getElementById('appMs'); m2.style.color = ''; m2.textContent = ms || '';
     setTimeout(function () { var i = document.getElementById('appMa'); if (i) i.focus(); }, 50);
   };
+  // ---- tim sieu thi bang MA hoac TEN (anh Nam 10/12: "go ma hoac ten deu duoc")
+  q.removeAttribute('inputmode'); q.setAttribute('placeholder', 'Gõ mã hoặc tên siêu thị'); q.setAttribute('enterkeyhint', 'search');
+  var nutXem = document.querySelector('.search-row button'); if (nutXem) nutXem.textContent = 'Xem';
+  function boDau(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  var DS = null; try { DS = JSON.parse(doc('kvw_ds') || 'null'); } catch (e) { DS = null; }
+  function layDS() {
+    A.goiTho('layToanCanh', [new Date().getMonth() + 1], function (r) {
+      if (!r || !r.rows || !r.rows.length) return;
+      DS = {t: Date.now(), ds: r.rows.map(function (x) { var t = String(x.ten || ''); t = t.indexOf(' - ') >= 0 ? t.split(' - ').slice(1).join(' - ') : t; var m = t.match(/\(([^)]+)\)/); return [String(x.ma_st), t, (m ? m[1] : t.replace(/^Thửa\s*\d+\s*/i, '')).trim()]; })};
+      luu('kvw_ds', JSON.stringify(DS)); veChips(); goiY();
+    }, function () {});
+  }
+  if (!DS || !DS.ds || !DS.ds[0] || DS.ds[0].length < 3 || Date.now() - DS.t > 20 * 3600e3) setTimeout(layDS, 6000);
+  function tenST(ma) { if (!DS) return ''; for (var i = 0; i < DS.ds.length; i++) if (DS.ds[i][0] === ma) return DS.ds[i][2] || DS.ds[i][1]; return ''; }
+  function tim(v) {
+    v = String(v || '').trim(); if (!v || !DS) return [];
+    var so = /^\d+$/.test(v), b = boDau(v);
+    return DS.ds.filter(function (x) { return so ? x[0].indexOf(v) === 0 : boDau(x[1]).indexOf(b) >= 0 || boDau(x[0] + ' ' + x[1]).indexOf(b) >= 0; }).slice(0, 8);
+  }
+  var gy = el('<div id="appGoiY" hidden></div>'); sr.appendChild(gy);
+  function goiY() {
+    var v = q.value.trim();
+    if (!v || document.activeElement !== q || v === USER_ALL) { gy.hidden = true; return; }
+    if (!DS) { gy.innerHTML = '<div class="tr">Đang tải danh sách siêu thị…</div>'; gy.hidden = false; return; }
+    var L = tim(v);
+    gy.innerHTML = L.length ? L.map(function (x) { return '<button type="button" data-q="' + esc2(x[0]) + '"><b>' + esc2(x[0]) + '</b><span>' + esc2(x[1]) + '</span></button>'; }).join('')
+      : '<div class="tr">Không thấy siêu thị khớp "' + esc2(v) + '"</div>';
+    gy.hidden = false;
+  }
+  q.addEventListener('input', goiY); q.addEventListener('focus', function () { try { q.select(); } catch (e) {} goiY(); });
+  q.addEventListener('blur', function () { setTimeout(function () { gy.hidden = true; }, 180); });
+  gy.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  gy.addEventListener('click', function (e) { var b = e.target.closest('button[data-q]'); if (!b) return; q.value = b.getAttribute('data-q'); gy.hidden = true; q.blur(); window.traCuu(); });
+  // ---- bang rong: mep mo bao con cot, cuon het thi bo mo
+  function rongBang() { [].forEach.call(document.querySelectorAll('.twrap'), function (w) { w.classList.toggle('rong', w.scrollWidth > w.clientWidth + 16); w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }); }
+  document.addEventListener('scroll', function (e) { var w = e.target; if (w && w.classList && w.classList.contains('twrap')) w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }, true);
+  A.nghe.push(function (n) { setTimeout(rongBang, 300); }); window.addEventListener('resize', rongBang);
+  // ---- Toan canh nam vao luoi, sau Doc nhanh (so thang len truoc)
+  (function () { var nc0 = document.getElementById('namCard'), bt = document.querySelector('#content .bento'); if (nc0 && bt) bt.appendChild(nc0); })();
   // Toan canh nam gon / mo (nho lua chon)
   var nc = document.getElementById('namCard'), nk = document.getElementById('namKpi');
   if (nc && nk) {
