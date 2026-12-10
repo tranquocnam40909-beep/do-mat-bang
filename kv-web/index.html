@@ -34,7 +34,7 @@
   // 10/12: do that - may chu Apps Script chay 0,3-2,7 s, nhung ~1/4 lan goi bi Google treo o cua vao/trang echo (khong phai BigQuery).
   // Do lai 10/12 23h: laptop goi tuan tu 6/27 lan treo; trinh duyet goi song song treo nhieu hon (co lan treo 2 lan lien).
   // Cach moi "goi chen": 3,5 s chua co so thi phong them 1 lan goi nua (lan cu van cho), lan nao ve truoc lay lan do, huy phan con lai.
-  // Phong toi da 5 lan: 0 / 3,5 / 9 / 18 / 35 s; moi lan cho toi da 60 s (lan cuoi 240 s cho truy van nang that). Toi da 4 viec cung luc.
+  // Phong toi da 5 lan: 0 / 3,5 / 9 / 18 / 35 s; moi lan cho toi da 30 s (lan cuoi 240 s cho truy van nang that) -> 1 viec it khi qua 4 lan goi cung luc. Toi da 4 viec cung luc.
   var LICH = [0, 3500, 9000, 18000, 35000], chay = 0, hang = [];
   function dua(req, song) {
     return new Promise(function (ok, hong) {
@@ -44,7 +44,7 @@
       function phong() {
         if (xong) return; var k = lan++; dang++;
         var ac = window.AbortController ? new AbortController() : null; if (ac) AC.push(ac);
-        var t = ac ? setTimeout(function () { ac.abort(); }, k === LICH.length - 1 ? 240000 : 60000) : 0;
+        var t = ac ? setTimeout(function () { ac.abort(); }, k === LICH.length - 1 ? 240000 : 30000) : 0;
         if (lan < LICH.length) hen = setTimeout(phong, LICH[lan] - LICH[k]);
         fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
           .then(function (r) { return r.json(); })
@@ -57,14 +57,14 @@
     });
   }
   var chayNgam = 0;
-  function mayChu(req, song, im) {   // DE_58 loi 2: song() = con nguoi cho ket qua (luot hien tai); het -> bo, khong chiem cho goi. im = tai ngam: xep sau, 1 viec 1 luc (DE_60 loi 3)
-    return new Promise(function (ok, hong) { hang.push({req: req, ok: ok, hong: hong, song: song, im: im}); tiep(); });
+  function mayChu(req, song, im, giu) {   // DE_58 loi 2: song() = con nguoi cho ket qua (luot hien tai); het -> bo, khong chiem cho goi. im = tai ngam: xep sau, 1 viec 1 luc (DE_60 loi 3)
+    return new Promise(function (ok, hong) { var m = {req: req, ok: ok, hong: hong, song: song, im: im}; if (giu) giu.muc = m; hang.push(m); tiep(); });
   }
   function tiep() {
     if (chay >= 4 || !hang.length) return;
     var vi = -1; for (var i = 0; i < hang.length; i++) if (!hang[i].im) { vi = i; break; }
     if (vi < 0) { if (chayNgam >= 1) return; vi = 0; }
-    var v = hang.splice(vi, 1)[0]; if (v.im) chayNgam++;
+    var v = hang.splice(vi, 1)[0]; v.chay = 1; if (v.im) chayNgam++;
     if (v.song && !v.song()) { if (v.im) chayNgam--; v.hong(new Error('bo')); return tiep(); }
     chay++;
     var tra = function () { chay--; if (v.im) chayNgam--; tiep(); };
@@ -96,13 +96,13 @@
       job.cu = c.s; job.cuT = c.t; if (!job.im) { A.luuLuc = Math.max(A.luuLuc, c.t); }
       setTimeout(function () { trao(job, c.v); }, 0);
     }
-    if (DANG[kh]) { DANG[kh].push(job); if (!job.im && !DANG[kh].dem) { DANG[kh].dem = 1; dangGoi++; bao(); } return; }   // cung ham + ma + thang dang chay -> cho chung 1 lan goi (DE_55 loi 2)
+    if (DANG[kh]) { DANG[kh].push(job); if (!job.im && !DANG[kh].dem) { DANG[kh].dem = 1; dangGoi++; bao(); var m = DANG[kh].muc; if (m && m.im && !m.chay) { m.im = false; tiep(); } } return; }   // DE_61 loi 2: man dang xem can -> viec ngam dang xep hang duoc nang len   // cung ham + ma + thang dang chay -> cho chung 1 lan goi (DE_55 loi 2)
     DANG[kh] = [job]; if (!job.im) { DANG[kh].dem = 1; dangGoi++; bao(); }
     var p, req = {a: 'w', f: job.req.f, ma: job.req.ma, th: job.req.th};
     if (window.__MOCK) p = fetch('mock/' + req.f + '_' + req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + req.f); return r.json(); });
     else {
       req.k = K;
-      p = mayChu(req, function () { return (DANG[kh] || []).some(function (j) { return !cu(j); }); }, !!job.im);
+      p = mayChu(req, function () { return (DANG[kh] || []).some(function (j) { return !cu(j); }); }, !!job.im, DANG[kh]);
     }
     function xong() { var ds = DANG[kh] || []; delete DANG[kh]; if (ds.dem) { dangGoi--; if (!dangGoi) A.luuLuc = 0; bao(); } return ds; }
     function loi(ds, e) {
@@ -111,6 +111,7 @@
       var can = ds.filter(function (j) { return !j.cu && !j.im; });   // da hien so trong may / tai ngam -> khong bao loi
       if (can.some(function (j) { return !cu(j); }) && A.baoLoi) A.baoLoi(req.f, err.message);
       can.forEach(function (j) { trao(j, null, err); });
+      if (A.soCu) bao();   // DE_61 loi 1: ve lai dong trang thai sau khi gan soCu
     }
     p.then(function (d) {
       var ds = xong();
@@ -2303,6 +2304,7 @@ tr.anBot{display:none!important}
   }
   if (scp && window.MutationObserver) { new MutationObserver(suaScope).observe(scp, {childList: true, subtree: true, characterData: true}); if (tct) new MutationObserver(function () { tcMoi = true; suaScope(); }).observe(tct, {childList: true, subtree: true, characterData: true}); }
   var tc3 = window.traCuu; window.traCuu = function () { tcMoi = false; A.soCu = 0; return tc3.apply(this, arguments); };
+  var thS = document.getElementById('thang'); if (thS) thS.addEventListener('change', function () { A.soCu = 0; });
   // 10/12 anh Nam: bang FRESH 17 cot. Khung khong du ngang -> chon nhom chi so (Doanh thu / San luong / Ty le % / MoM ty le), khong vuot.
   var frC = document.getElementById('frCard'), frT = document.getElementById('frTable');
   if (frC && frT && frT.tHead && frT.tHead.rows.length > 1) {
