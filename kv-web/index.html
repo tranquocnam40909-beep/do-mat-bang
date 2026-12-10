@@ -31,9 +31,9 @@
     if (window.__MOCK) p = fetch('mock/' + job.req.f + '_' + job.req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + job.req.f); return r.json(); });
     else {
       job.req.k = K;
-      var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 120000) : 0;
+      var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 330000) : 0;
       p = fetch(API, {method: 'POST', body: JSON.stringify(job.req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
-        .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'mạng chậm quá 2 phút' : String(e && e.message || e)); });
+        .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'chờ quá 5,5 phút (máy chủ Google cắt ở 6 phút)' : String(e && e.message || e)); });
     }
     var xong = false; function het() { if (!xong) { xong = true; dangGoi--; bao(); } }
     function loi(e) {
