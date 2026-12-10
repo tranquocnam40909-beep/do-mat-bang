@@ -1833,7 +1833,8 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 #appHead .tt i{width:8px;height:8px;border-radius:50%;background:var(--grn)}
 #appHead .tt.tai i{background:#F59E0B;animation:nhip 1s ease-in-out infinite}
 #appHead{cursor:pointer}#appHead .tt{min-width:0}
-@media(max-width:400px){#appHead .tt .l{display:none}}
+#appHead .tt .n{display:none}
+@media(max-width:400px){#appHead .tt .l{display:none}#appHead .tt .n{display:inline}}
 @keyframes nhip{50%{opacity:.25}}
 /* thanh tab: dien thoai o day, tu 600px la thanh doc ben trai, giua man */
 #waNav{position:fixed;z-index:60;left:0;right:0;bottom:0;margin:0;display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;
@@ -1844,7 +1845,8 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 #waNav button.on{color:var(--dgrn)!important;background:var(--grnb)!important;font-weight:700!important}
 #waNav .t-full{display:none}
 #waNav #btnT11,#wa-t11{display:none!important}
-@media(min-width:600px),(orientation:landscape) and (max-height:520px){   /* dien thoai nho nam ngang (<600) cung dung thanh doc ben trai */
+@media(min-width:600px),(orientation:landscape) and (max-height:520px) and (min-width:560px){   /* min-width 560: ban phim bat tren dien thoai doc khong lam thanh tab nhay sang trai (DE_57) */
+   /* dien thoai nho nam ngang (<600) cung dung thanh doc ben trai */
   body{padding:16px 20px 28px calc(var(--rail) + 36px + env(safe-area-inset-left,0px))}
   #waNav{top:50%;bottom:auto;right:auto;left:calc(14px + env(safe-area-inset-left,0px));transform:translateY(-50%);width:var(--rail);grid-template-columns:1fr;gap:6px;padding:8px;
     border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
@@ -1898,7 +1900,7 @@ th{letter-spacing:.25px}
 #namCard{container-type:inline-size}
 @container (max-width:1150px){
   .nmk{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:calc((100% - 22px) / 2.6);align-items:start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;
-    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+    -webkit-mask-image:linear-gradient(90deg,#000 95%,transparent);mask-image:linear-gradient(90deg,#000 95%,transparent)}
   .nmk::-webkit-scrollbar{display:none}
   .nmk>*{scroll-snap-align:start}
   .nmk.het{-webkit-mask-image:none;mask-image:none}
@@ -1908,7 +1910,7 @@ th{letter-spacing:.25px}
 #namCard.cho .nmk{min-height:150px;border-radius:14px;background:linear-gradient(90deg,var(--thead) 25%,#e9f0e6 50%,var(--thead) 75%);background-size:200% 100%;animation:sang 1.2s linear infinite}
 @keyframes sang{to{background-position:-200% 0}}
 #namCard.cho #namMo{visibility:hidden}
-@media(max-height:520px) and (orientation:landscape){
+@media(max-height:520px) and (orientation:landscape) and (min-width:560px){
   #appHead{margin-bottom:6px}#appHead .lg{width:30px;height:30px;border-radius:10px}#appHead .tn{font-size:15px}#appHead .tn small{display:none}
   .topbar{padding:10px 12px;border-radius:16px}.topbar h1{display:none}.search-row{margin-top:0}
   .search-row input,.search-row select,.search-row button{padding-top:8px;padding-bottom:8px}
@@ -1942,7 +1944,7 @@ th{letter-spacing:.25px}
     + '<div class="tn">Sức Khỏe STR<small>Khu vực Trần Quốc Nam · 40909</small></div><div class="tt" id="appTT"><i></i><span>Sẵn sàng</span></div></div>');
   wrap.insertBefore(head, wrap.firstChild);
   var tt = document.getElementById('appTT');
-  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.innerHTML = n ? '<span class=l>Đang tải </span>' + n + ' phần' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5); });
+  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.innerHTML = n ? '<span class=l>Đang tải </span>' + n + '<span class=l> phần</span><span class=n>…</span>' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5); });
   // thanh tab: bieu tuong + ten (ngan tren thanh, day du khi re chuot)
   var IC = {sk: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', cb: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     ln: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t12: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
@@ -2004,7 +2006,8 @@ th{letter-spacing:.25px}
     nk.parentNode.insertBefore(nb, nk.nextSibling);
     var datNam = function () { nc.classList.toggle('gon', !mo); nb.textContent = mo ? 'Thu gọn ▴' : 'Xem biểu đồ và bảng 12 tháng ▾'; nb.setAttribute('aria-expanded', mo ? 'true' : 'false'); };
     nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); datNam(); if (!mo) try { nc.scrollIntoView({block: 'start', behavior: 'smooth'}); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); });
-    nk.addEventListener('scroll', function () { nk.classList.toggle('het', nk.scrollLeft + nk.clientWidth >= nk.scrollWidth - 4); }, {passive: true});
+    var het = function () { nk.classList.toggle('het', nk.scrollLeft + nk.clientWidth >= nk.scrollWidth - 4); };
+    nk.addEventListener('scroll', het, {passive: true}); window.addEventListener('resize', het);
     var nr = window.namRender; if (nr) window.namRender = function (r) { nc.classList.remove('cho'); return nr.apply(this, arguments); };   // giu cho xong thi bo
     datNam();
   }
