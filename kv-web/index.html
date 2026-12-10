@@ -1832,6 +1832,8 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 #appHead .tt{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
 #appHead .tt i{width:8px;height:8px;border-radius:50%;background:var(--grn)}
 #appHead .tt.tai i{background:#F59E0B;animation:nhip 1s ease-in-out infinite}
+#appHead{cursor:pointer}#appHead .tt{min-width:0}
+@media(max-width:400px){#appHead .tt .l{display:none}}
 @keyframes nhip{50%{opacity:.25}}
 /* thanh tab: dien thoai o day, tu 600px la thanh doc ben trai, giua man */
 #waNav{position:fixed;z-index:60;left:0;right:0;bottom:0;margin:0;display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;
@@ -1842,9 +1844,9 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 #waNav button.on{color:var(--dgrn)!important;background:var(--grnb)!important;font-weight:700!important}
 #waNav .t-full{display:none}
 #waNav #btnT11,#wa-t11{display:none!important}
-@media(min-width:600px){
-  body{padding:16px 20px 28px calc(var(--rail) + 36px)}
-  #waNav{top:50%;bottom:auto;right:auto;left:14px;transform:translateY(-50%);width:var(--rail);grid-template-columns:1fr;gap:6px;padding:8px;
+@media(min-width:600px),(orientation:landscape) and (max-height:520px){   /* dien thoai nho nam ngang (<600) cung dung thanh doc ben trai */
+  body{padding:16px 20px 28px calc(var(--rail) + 36px + env(safe-area-inset-left,0px))}
+  #waNav{top:50%;bottom:auto;right:auto;left:calc(14px + env(safe-area-inset-left,0px));transform:translateY(-50%);width:var(--rail);grid-template-columns:1fr;gap:6px;padding:8px;
     border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
   #waNav button{min-height:62px;font-size:10.5px!important;line-height:1.2;text-align:center}
 }
@@ -1857,7 +1859,8 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 .search-row select{border-radius:12px;padding:12px 10px;flex:0 0 auto}
 .search-row button{border-radius:12px;padding:12px 20px;flex:0 0 auto}
 #appChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-#appChips button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+#appChips button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px;min-height:40px;font-size:13px;font-weight:600;cursor:pointer}
+.cell select{min-height:40px}#namMo{min-height:44px}   /* o cham >= 40px (thu cam ung 10/12) */
 #appChips button.on{background:#fff;color:var(--dgrn);border-color:#fff}
 #appChips .nh{font-size:11.5px;color:rgba(255,255,255,.8);align-self:center;margin-right:2px}
 .scope{margin:6px 2px 12px;font-size:15px}
@@ -1891,13 +1894,20 @@ th{letter-spacing:.25px}
 #namCard.gon .nmg,#namCard.gon>.twrap,#namCard.gon #namCap{display:none}
 #namCard.gon .nmk{margin-bottom:0}
 #namMo{margin-top:10px;width:100%;border:1px dashed #cfdccb;background:var(--thead);color:var(--dgrn);font-weight:700;font-size:13px;padding:10px;border-radius:12px;cursor:pointer}
-@media(max-width:1079px){
-  #namCard .nmk{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:calc((100% - 22px) / 3);overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
-  #namCard .nmk::-webkit-scrollbar{display:none}
-  #namCard .nmk>*{scroll-snap-align:start}
+/* DE_56: hang o vuot theo BE RONG THE (container query), khong theo be rong man -> khop ca khi co thanh tab trai / zoom 125% */
+#namCard{container-type:inline-size}
+@container (max-width:1150px){
+  .nmk{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:calc((100% - 22px) / 2.6);align-items:start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .nmk::-webkit-scrollbar{display:none}
+  .nmk>*{scroll-snap-align:start}
+  .nmk.het{-webkit-mask-image:none;mask-image:none}
 }
-@media(max-width:639px){#namCard .nmk{grid-auto-columns:84%}}
-@media(min-width:640px) and (max-width:819px){#namCard .nmk{grid-auto-columns:calc((100% - 11px) / 2)}}
+@container (max-width:760px){.nmk{grid-auto-columns:calc((100% - 11px) / 1.6)}}
+@container (max-width:560px){.nmk{grid-auto-columns:84%}}
+#namCard.cho .nmk{min-height:150px;border-radius:14px;background:linear-gradient(90deg,var(--thead) 25%,#e9f0e6 50%,var(--thead) 75%);background-size:200% 100%;animation:sang 1.2s linear infinite}
+@keyframes sang{to{background-position:-200% 0}}
+#namCard.cho #namMo{visibility:hidden}
 @media(max-height:520px) and (orientation:landscape){
   #appHead{margin-bottom:6px}#appHead .lg{width:30px;height:30px;border-radius:10px}#appHead .tn{font-size:15px}#appHead .tn small{display:none}
   .topbar{padding:10px 12px;border-radius:16px}.topbar h1{display:none}.search-row{margin-top:0}
@@ -1915,8 +1925,8 @@ th{letter-spacing:.25px}
 #appDN .ms{color:var(--red);font-size:13px;min-height:18px;margin-bottom:6px}
 #appToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:90;background:#132033;color:#fff;font-size:13px;
   padding:10px 14px;border-radius:12px;max-width:min(520px,calc(100% - 32px));box-shadow:0 12px 30px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
-#appToast.hien{opacity:1}
-@media(min-width:600px){#appToast{bottom:24px}}
+#appToast.hien{opacity:1;pointer-events:auto;cursor:pointer}
+#appToast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
 </style>
 <script>
 /* ===== VO APP (kv-web): dau app, thanh tab, nho lan xem truoc, tu mo, cham nhanh ST, dang nhap, bao loi. Khong dung toi so. */
@@ -1932,7 +1942,7 @@ th{letter-spacing:.25px}
     + '<div class="tn">Sức Khỏe STR<small>Khu vực Trần Quốc Nam · 40909</small></div><div class="tt" id="appTT"><i></i><span>Sẵn sàng</span></div></div>');
   wrap.insertBefore(head, wrap.firstChild);
   var tt = document.getElementById('appTT');
-  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.textContent = n ? 'Đang tải ' + n + ' phần' : 'Tải xong lúc ' + new Date().toTimeString().slice(0, 5); });
+  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.innerHTML = n ? '<span class=l>Đang tải </span>' + n + ' phần' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5); });
   // thanh tab: bieu tuong + ten (ngan tren thanh, day du khi re chuot)
   var IC = {sk: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', cb: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     ln: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t12: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
@@ -1952,10 +1962,13 @@ th{letter-spacing:.25px}
     L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + (v === x ? ' class="on"' : '') + '>ST ' + esc2(x) + '</button>'; });
     chips.innerHTML = h;
   }
+  // doi thang o Suc khoe -> tu tra cuu (web phai bam them TRA CUU). Listener cua web cho the Canh bao van chay nhu cu.
+  var sth = document.getElementById('thang'); if (sth) sth.addEventListener('change', function () { if (q.value.trim()) window.traCuu(); });
   chips.addEventListener('click', function (e) { var b = e.target.closest('button[data-q]'); if (!b) return; q.value = b.getAttribute('data-q'); window.traCuu(); });
   var tc = window.traCuu;
   window.traCuu = function () {
     var v = q.value.trim();
+    var nc2 = document.getElementById('namCard'); if (nc2 && v === USER_ALL && !window.__NAM) { nc2.style.display = ''; nc2.classList.add('cho'); }   // DE_56: giu cho the nam -> het nhay trang
     A.luot++;   // DE_55 loi 1: ket qua tra cuu truoc ve muon thi bo
     var gv = document.getElementById('gvVal'); if (gv) gv.textContent = '…';   // DE_55 loi 3: o Doc nhanh khong doc nham LN Fresh cua ST truoc
     if (/^\d{3,7}$/.test(v)) { luu('kvw_q', v); if (v !== USER_ALL) { var L = gan().filter(function (x) { return x !== v; }); L.unshift(v); luu('kvw_gan', JSON.stringify(L.slice(0, 5))); } }
@@ -1965,6 +1978,8 @@ th{letter-spacing:.25px}
   var toast = el('<div id="appToast" role="status"></div>'); document.body.appendChild(toast); var tt2 = 0;
   var TEN = {layKPI: 'Doanh thu', layNganh: 'Ngành hàng', layFresh: 'Fresh', layMaTranSP: 'Ma trận SP', laySongFresh: 'Sóng Fresh', layNhomLon: 'Nhóm lớn', layGiamGia: 'Giảm giá',
     layGiaVon: 'Giá vốn Fresh', layToanCanh: 'Toàn cảnh', layCanhBao: 'Cảnh báo', layVanHanh: 'Vận hành', layThiDua12: 'Thi đua T12', layNam: 'Toàn cảnh năm', layLNKT3: 'LN kế toán'};
+  toast.addEventListener('click', function () { toast.classList.remove('hien'); });
+  head.addEventListener('click', function () { try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } });
   A.baoLoi = function (f, m) { toast.textContent = 'Chưa tải được ' + (TEN[f] || f) + ': ' + m; toast.classList.add('hien'); clearTimeout(tt2); tt2 = setTimeout(function () { toast.classList.remove('hien'); }, 6000); };
   A.hienDN = function (ms) {
     var o = document.getElementById('appDN');
@@ -1988,7 +2003,9 @@ th{letter-spacing:.25px}
     var mo = doc('kvw_nam') === 'mo', nb = el('<button type="button" id="namMo"></button>');
     nk.parentNode.insertBefore(nb, nk.nextSibling);
     var datNam = function () { nc.classList.toggle('gon', !mo); nb.textContent = mo ? 'Thu gọn ▴' : 'Xem biểu đồ và bảng 12 tháng ▾'; nb.setAttribute('aria-expanded', mo ? 'true' : 'false'); };
-    nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); datNam(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); });
+    nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); datNam(); if (!mo) try { nc.scrollIntoView({block: 'start', behavior: 'smooth'}); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); });
+    nk.addEventListener('scroll', function () { nk.classList.toggle('het', nk.scrollLeft + nk.clientWidth >= nk.scrollWidth - 4); }, {passive: true});
+    var nr = window.namRender; if (nr) window.namRender = function (r) { nc.classList.remove('cho'); return nr.apply(this, arguments); };   // giu cho xong thi bo
     datNam();
   }
   // mo app: tu xem lai ma lan truoc (mac dinh ca khu vuc) + tab lan truoc
