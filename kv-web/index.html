@@ -32,28 +32,45 @@
     try { j.ok && j.ok(d); } catch (x) { if (window.console) console.error(j.req.f, x); }
   }
   // 10/12: do that - may chu Apps Script chay 0,3-2,7 s, nhung ~1/4 lan goi bi Google treo o cua vao/trang echo (khong phai BigQuery).
-  // Do lai 10/12 23h (27 lan goi): binh thuong 1,3-6 s; 6/27 lan treo, goi lai sau 10 s la co ngay -> cho 9 s, 12 s, 20 s, 60 s, 240 s. Toi da 4 lan goi cung luc.
-  var CHO = [9000, 12000, 20000, 60000, 240000], chay = 0, hang = [];
-  function mot(req, ms, song) {   // song het (nguoi xem da doi ST) -> huy ngay, nhuong cho cho ST moi
-    var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, ms) : 0,
-      kt = ac && song ? setInterval(function () { if (!song()) ac.abort(); }, 1000) : 0;
-    return fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
-      .then(function (r) { return r.json(); }).then(function (d) { clearTimeout(t); clearInterval(kt); return d; }, function (e) { clearTimeout(t); clearInterval(kt); var x = new Error(e && e.name === 'AbortError' ? 'treo' : String(e && e.message || e)); x.mang = true; throw x; });
+  // Do lai 10/12 23h: laptop goi tuan tu 6/27 lan treo; trinh duyet goi song song treo nhieu hon (co lan treo 2 lan lien).
+  // Cach moi "goi chen": 3,5 s chua co so thi phong them 1 lan goi nua (lan cu van cho), lan nao ve truoc lay lan do, huy phan con lai.
+  // Phong toi da 5 lan: 0 / 3,5 / 9 / 18 / 35 s; moi lan cho toi da 60 s (lan cuoi 240 s cho truy van nang that). Toi da 4 viec cung luc.
+  var LICH = [0, 3500, 9000, 18000, 35000], chay = 0, hang = [];
+  function dua(req, song) {
+    return new Promise(function (ok, hong) {
+      var xong = false, dang = 0, lan = 0, AC = [], hen = 0, loi = null;
+      var kt = song ? setInterval(function () { if (!song()) { ket(); if (!xong) { xong = true; var e = new Error('bo'); e.mang = true; hong(e); } } }, 1000) : 0;
+      function ket() { clearTimeout(hen); clearInterval(kt); AC.forEach(function (a) { try { a.abort(); } catch (e) {} }); }
+      function phong() {
+        if (xong) return; var k = lan++; dang++;
+        var ac = window.AbortController ? new AbortController() : null; if (ac) AC.push(ac);
+        var t = ac ? setTimeout(function () { ac.abort(); }, k === LICH.length - 1 ? 240000 : 60000) : 0;
+        if (lan < LICH.length) hen = setTimeout(phong, LICH[lan] - LICH[k]);
+        fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
+          .then(function (r) { return r.json(); })
+          .then(function (d) { clearTimeout(t); if (xong) return; xong = true; ket(); ok(d); },
+            function (e) { clearTimeout(t); dang--; if (xong) return; loi = e;
+              if (lan < LICH.length) { if (!dang) { clearTimeout(hen); phong(); } return; }   // loi nhanh (mat mang...) -> phong lan ke ngay
+              if (!dang) { xong = true; ket(); var x = new Error(e && e.name === 'AbortError' ? 'treo' : String(e && e.message || e)); x.mang = true; hong(x); } });
+      }
+      phong();
+    });
   }
-  function mayChu(req, song) {   // DE_58 loi 2: song() = con nguoi cho ket qua (luot hien tai); het -> bo, khong chiem cho goi
-    return new Promise(function (ok, hong) { hang.push({req: req, ok: ok, hong: hong, song: song}); chay < 4 && tiep(); });
+  var chayNgam = 0;
+  function mayChu(req, song, im) {   // DE_58 loi 2: song() = con nguoi cho ket qua (luot hien tai); het -> bo, khong chiem cho goi. im = tai ngam: xep sau, 1 viec 1 luc (DE_60 loi 3)
+    return new Promise(function (ok, hong) { hang.push({req: req, ok: ok, hong: hong, song: song, im: im}); tiep(); });
   }
   function tiep() {
     if (chay >= 4 || !hang.length) return;
-    var v = hang.shift();
-    if (v.song && !v.song()) { v.hong(new Error('bo')); return tiep(); }
+    var vi = -1; for (var i = 0; i < hang.length; i++) if (!hang[i].im) { vi = i; break; }
+    if (vi < 0) { if (chayNgam >= 1) return; vi = 0; }
+    var v = hang.splice(vi, 1)[0]; if (v.im) chayNgam++;
+    if (v.song && !v.song()) { if (v.im) chayNgam--; v.hong(new Error('bo')); return tiep(); }
     chay++;
-    (function lan(i) {
-      mot(v.req, CHO[i], v.song).then(function (d) { chay--; tiep(); v.ok(d); }, function (e) {
-        if (e.mang && i + 1 < CHO.length && (!v.song || v.song())) return lan(i + 1);
-        chay--; tiep(); v.hong(new Error(!e.mang ? e.message : e.message === 'treo' ? 'máy chủ Google không trả lời sau nhiều lần thử, bấm Xem để thử lại' : 'mất mạng hoặc máy chủ Google trả lỗi, bấm Xem để thử lại'));
-      });
-    })(0);
+    var tra = function () { chay--; if (v.im) chayNgam--; tiep(); };
+    dua(v.req, v.song).then(function (d) { tra(); v.ok(d); }, function (e) {
+      tra(); v.hong(new Error(!e.mang ? e.message : e.message === 'treo' ? 'máy chủ Google không trả lời sau nhiều lần thử, bấm Xem để thử lại' : e.message === 'bo' ? 'bo' : 'mất mạng hoặc máy chủ Google trả lỗi, bấm Xem để thử lại'));
+    });
     tiep();
   }
   // 10/12 anh Nam "load rat cham": NHO SO TRONG MAY. Mo lai ST/thang da xem -> hien ngay so lan truoc, roi lang le lay so moi; so moi khac thi ve lai.
@@ -70,13 +87,13 @@
       catch (e) { var bo = ds.splice(Math.max(1, Math.floor(ds.length * 2 / 3))); if (!bo.length) return; bo.forEach(function (k) { if (k !== kh) { try { localStorage.removeItem(KC + k); } catch (x) {} delete I[k]; } }); }
     }
   }
-  A.luuLuc = 0;   // gio cua so trong may dang hien (0 = so moi)
+  A.luuLuc = 0; A.soCu = 0;   // gio cua so trong may dang hien (0 = so moi); soCu = gio so cu con tren man vi cap nhat hong
   function gui(job) {
     if (!K && !window.__MOCK) { cho.push(job); if (A.hienDN) A.hienDN(); return; }
     var kh = job.req.f + '|' + job.req.ma + '|' + job.req.th, c = window.__MOCK ? null : docC(kh);
     if (c) {
       if (Date.now() - c.t < TUOI) { setTimeout(function () { trao(job, c.v); }, 0); return; }   // vua lay xong: khoi goi
-      job.cu = c.s; if (!job.im) { A.luuLuc = Math.max(A.luuLuc, c.t); }
+      job.cu = c.s; job.cuT = c.t; if (!job.im) { A.luuLuc = Math.max(A.luuLuc, c.t); }
       setTimeout(function () { trao(job, c.v); }, 0);
     }
     if (DANG[kh]) { DANG[kh].push(job); if (!job.im && !DANG[kh].dem) { DANG[kh].dem = 1; dangGoi++; bao(); } return; }   // cung ham + ma + thang dang chay -> cho chung 1 lan goi (DE_55 loi 2)
@@ -85,11 +102,12 @@
     if (window.__MOCK) p = fetch('mock/' + req.f + '_' + req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + req.f); return r.json(); });
     else {
       req.k = K;
-      p = mayChu(req, function () { return (DANG[kh] || []).some(function (j) { return !cu(j); }); });
+      p = mayChu(req, function () { return (DANG[kh] || []).some(function (j) { return !cu(j); }); }, !!job.im);
     }
     function xong() { var ds = DANG[kh] || []; delete DANG[kh]; if (ds.dem) { dangGoi--; if (!dangGoi) A.luuLuc = 0; bao(); } return ds; }
     function loi(ds, e) {
       var err = e instanceof Error ? e : new Error(String(e));
+      ds.forEach(function (j) { if (j.cu && !j.im && !cu(j)) A.soCu = Math.max(A.soCu || 0, j.cuT || 0); });   // DE_60 loi 1: cap nhat hong -> dong trang thai bao 'so luc HH:MM'
       var can = ds.filter(function (j) { return !j.cu && !j.im; });   // da hien so trong may / tai ngam -> khong bao loi
       if (can.some(function (j) { return !cu(j); }) && A.baoLoi) A.baoLoi(req.f, err.message);
       can.forEach(function (j) { trao(j, null, err); });
@@ -2036,7 +2054,6 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100
   #cbBody .cbg2>.cell:nth-child(2) tbody td:nth-child(2){grid-column:1/-1;grid-row:2;font-size:12.5px;color:var(--mut)}
   #cbBody .cbg2>.cell:nth-child(2) tbody td:nth-child(3){grid-column:2;grid-row:1;text-align:right!important}
   #cbBody .cbg2>.cell:nth-child(2) tbody td:nth-child(4){grid-column:1/-1;grid-row:3;font-size:12.5px}
-  #cbBody .cbg2>.cell:first-child tbody td:nth-child(2)::before{content:'3 ngày gần nhất: '}
   #cbBody .cbg2>.cell:nth-child(2) tbody td:nth-child(2)::before{content:'Hủy + MMKK / Nhập: '}
   #cbBody .cbg2>.cell:nth-child(2) tbody td:nth-child(2) b{color:var(--ink)}
 }
@@ -2161,7 +2178,7 @@ tr.anBot{display:none!important}
     + '<div class="tn">Sức Khỏe STR<small>Khu vực Trần Quốc Nam · 40909</small></div><div class="tt" id="appTT"><i></i><span>Sẵn sàng</span></div></div>');
   wrap.insertBefore(head, wrap.firstChild);
   var tt = document.getElementById('appTT');
-  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.innerHTML = n ? (A.luuLuc ? '<span class=l>Số lúc ' + new Date(A.luuLuc).toTimeString().slice(0, 5) + ' · đang cập nhật </span>' : '<span class=l>Đang tải </span>') + n + '<span class=l> phần</span><span class=n>…</span>' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5); });
+  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.innerHTML = n ? (A.luuLuc ? '<span class=l>Số lúc ' + new Date(A.luuLuc).toTimeString().slice(0, 5) + ' · đang cập nhật </span>' : '<span class=l>Đang tải </span>') + n + '<span class=l> phần</span><span class=n>…</span>' : (A.soCu ? '<span class=l>Số lúc </span>' + new Date(A.soCu).toTimeString().slice(0, 5) + '<span class=l> · chưa cập nhật được</span>' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5)); });
   // thanh tab: bieu tuong + ten (ngan tren thanh, day du khi re chuot)
   var IC = {sk: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', cb: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     ln: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t12: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
@@ -2285,7 +2302,7 @@ tr.anBot{display:none!important}
     var moi = n == null ? 'Tổng khu vực' : 'Tổng khu vực ' + n + ' siêu thị đang bán'; if (m[0] !== moi) scp.innerHTML = h.replace(m[0], moi);
   }
   if (scp && window.MutationObserver) { new MutationObserver(suaScope).observe(scp, {childList: true, subtree: true, characterData: true}); if (tct) new MutationObserver(function () { tcMoi = true; suaScope(); }).observe(tct, {childList: true, subtree: true, characterData: true}); }
-  var tc3 = window.traCuu; window.traCuu = function () { tcMoi = false; return tc3.apply(this, arguments); };
+  var tc3 = window.traCuu; window.traCuu = function () { tcMoi = false; A.soCu = 0; return tc3.apply(this, arguments); };
   // 10/12 anh Nam: bang FRESH 17 cot. Khung khong du ngang -> chon nhom chi so (Doanh thu / San luong / Ty le % / MoM ty le), khong vuot.
   var frC = document.getElementById('frCard'), frT = document.getElementById('frTable');
   if (frC && frT && frT.tHead && frT.tHead.rows.length > 1) {
