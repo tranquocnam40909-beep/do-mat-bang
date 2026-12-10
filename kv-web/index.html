@@ -31,6 +31,28 @@
     if (err) { if (j.hong) { try { j.hong(err); } catch (x) {} } else if (j.ok) { try { j.ok(null); } catch (x) {} } return; }
     try { j.ok && j.ok(d); } catch (x) { if (window.console) console.error(j.req.f, x); }
   }
+  // 10/12: do that - may chu Apps Script chay 0,3-2,7 s, nhung ~1/4 lan goi bi Google treo o cua vao/trang echo (khong phai BigQuery).
+  // Nen: moi lan cho ngan (25 s, 40 s), treo thi goi lai (may chu da dem san -> lan sau nhanh); lan cuoi cho dai cho truy van nang that. Toi da 4 lan goi cung luc.
+  var CHO = [25000, 40000, 300000], chay = 0, hang = [];
+  function mot(req, ms) {
+    var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, ms) : 0;
+    return fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
+      .then(function (r) { return r.json(); }).then(function (d) { clearTimeout(t); return d; }, function (e) { clearTimeout(t); var x = new Error(e && e.name === 'AbortError' ? 'treo' : String(e && e.message || e)); x.mang = true; throw x; });
+  }
+  function mayChu(req) {
+    return new Promise(function (ok, hong) { hang.push({req: req, ok: ok, hong: hong}); chay < 4 && tiep(); });
+  }
+  function tiep() {
+    if (chay >= 4 || !hang.length) return;
+    var v = hang.shift(); chay++;
+    (function lan(i) {
+      mot(v.req, CHO[i]).then(function (d) { chay--; tiep(); v.ok(d); }, function (e) {
+        if (e.mang && i + 1 < CHO.length) return lan(i + 1);
+        chay--; tiep(); v.hong(new Error(e.message === 'treo' ? 'máy chủ Google không trả lời sau 3 lần thử, bấm Xem để thử lại' : e.message));
+      });
+    })(0);
+    tiep();
+  }
   function gui(job) {
     if (!K && !window.__MOCK) { cho.push(job); if (A.hienDN) A.hienDN(); return; }
     var kh = job.req.f + '|' + job.req.ma + '|' + job.req.th;
@@ -40,9 +62,7 @@
     if (window.__MOCK) p = fetch('mock/' + req.f + '_' + req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + req.f); return r.json(); });
     else {
       req.k = K;
-      var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 330000) : 0;
-      p = fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
-        .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'chờ quá 5,5 phút (máy chủ Google cắt ở 6 phút)' : String(e && e.message || e)); });
+      p = mayChu(req);
     }
     function xong() { var ds = DANG[kh] || []; delete DANG[kh]; dangGoi--; bao(); return ds; }
     function loi(ds, e) {
