@@ -1885,6 +1885,27 @@ th{letter-spacing:.25px}
   .search-row button{flex:1 1 auto}
 }
 @media(min-width:1600px){.wrap,#wa-cb{max-width:1560px}}
+/* 10/12 anh Nam "bo cuc du thong minh: ngang/doc, dung/nam, vuong/chu nhat":
+   (1) Toan canh nam GON mac dinh: chi hang o so (dien thoai vuot ngang), bam moi mo bieu do + bang 12 thang -> so thang len dau, het nhay trang
+   (2) man thap (dien thoai nam ngang): dau trang + o tra cuu gon lai */
+#namCard.gon .nmg,#namCard.gon>.twrap,#namCard.gon #namCap{display:none}
+#namCard.gon .nmk{margin-bottom:0}
+#namMo{margin-top:10px;width:100%;border:1px dashed #cfdccb;background:var(--thead);color:var(--dgrn);font-weight:700;font-size:13px;padding:10px;border-radius:12px;cursor:pointer}
+@media(max-width:1079px){
+  #namCard .nmk{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:calc((100% - 22px) / 3);overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
+  #namCard .nmk::-webkit-scrollbar{display:none}
+  #namCard .nmk>*{scroll-snap-align:start}
+}
+@media(max-width:639px){#namCard .nmk{grid-auto-columns:84%}}
+@media(min-width:640px) and (max-width:819px){#namCard .nmk{grid-auto-columns:calc((100% - 11px) / 2)}}
+@media(max-height:520px) and (orientation:landscape){
+  #appHead{margin-bottom:6px}#appHead .lg{width:30px;height:30px;border-radius:10px}#appHead .tn{font-size:15px}#appHead .tn small{display:none}
+  .topbar{padding:10px 12px;border-radius:16px}.topbar h1{display:none}.search-row{margin-top:0}
+  .search-row input,.search-row select,.search-row button{padding-top:8px;padding-bottom:8px}
+  #appChips{margin-top:6px}
+  #waNav{gap:2px;padding:6px}#waNav button{min-height:46px}
+  .chartbox{height:280px}#namChartBox{min-height:220px}
+}
 /* dang nhap + bao loi */
 #appDN{position:fixed;inset:0;z-index:100;background:rgba(19,32,51,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
 #appDN form{background:#fff;border-radius:20px;padding:22px 20px;width:min(380px,100%);box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
@@ -1961,6 +1982,15 @@ th{letter-spacing:.25px}
     var m2 = document.getElementById('appMs'); m2.style.color = ''; m2.textContent = ms || '';
     setTimeout(function () { var i = document.getElementById('appMa'); if (i) i.focus(); }, 50);
   };
+  // Toan canh nam gon / mo (nho lua chon)
+  var nc = document.getElementById('namCard'), nk = document.getElementById('namKpi');
+  if (nc && nk) {
+    var mo = doc('kvw_nam') === 'mo', nb = el('<button type="button" id="namMo"></button>');
+    nk.parentNode.insertBefore(nb, nk.nextSibling);
+    var datNam = function () { nc.classList.toggle('gon', !mo); nb.textContent = mo ? 'Thu gọn ▴' : 'Xem biểu đồ và bảng 12 tháng ▾'; nb.setAttribute('aria-expanded', mo ? 'true' : 'false'); };
+    nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); datNam(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); });
+    datNam();
+  }
   // mo app: tu xem lai ma lan truoc (mac dinh ca khu vuc) + tab lan truoc
   var q0 = doc('kvw_q'); q.value = /^\d{3,7}$/.test(q0 || '') ? q0 : USER_ALL; veChips();   // DE_55 loi 4: chi nho ma so
   window.traCuu();
