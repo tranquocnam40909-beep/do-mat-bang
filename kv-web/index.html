@@ -21,38 +21,49 @@
               layToanCanh: 2, layCanhBao: 2, layVanHanh: 2, layThiDua12: 3, layNam: 3, layLNKT3: 3};
   function doc(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function luu(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  var K = doc('mb_k') || '', cho = [], dangGoi = 0;
-  var A = window.__APP = {dang: function () { return dangGoi; }, nghe: [], baoLoi: null, hienDN: null};
+  var K = doc('mb_k') || '', cho = [], dangGoi = 0, DANG = {};
+  // luot: tang moi lan tra cuu; ket qua cua luot cu (ST truoc) ve muon thi BO, khong de len ST dang xem (DE_55 loi 1)
+  var A = window.__APP = {luot: 0, dang: function () { return dangGoi; }, nghe: [], baoLoi: null, hienDN: null};
   function bao() { A.nghe.forEach(function (f) { try { f(dangGoi); } catch (e) {} }); }
+  function cu(j) { return j.l != null && j.l !== A.luot; }
+  function trao(j, d, err) {   // giao ket qua cho 1 handler cua web
+    if (cu(j)) return;
+    if (err) { if (j.hong) { try { j.hong(err); } catch (x) {} } else if (j.ok) { try { j.ok(null); } catch (x) {} } return; }
+    try { j.ok && j.ok(d); } catch (x) { if (window.console) console.error(j.req.f, x); }
+  }
   function gui(job) {
     if (!K && !window.__MOCK) { cho.push(job); if (A.hienDN) A.hienDN(); return; }
-    dangGoi++; bao();
-    var p;
-    if (window.__MOCK) p = fetch('mock/' + job.req.f + '_' + job.req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + job.req.f); return r.json(); });
+    var kh = job.req.f + '|' + job.req.ma + '|' + job.req.th;
+    if (DANG[kh]) { DANG[kh].push(job); return; }   // cung ham + ma + thang dang chay -> cho chung 1 lan goi (DE_55 loi 2)
+    DANG[kh] = [job]; dangGoi++; bao();
+    var p, req = {a: 'w', f: job.req.f, ma: job.req.ma, th: job.req.th};
+    if (window.__MOCK) p = fetch('mock/' + req.f + '_' + req.ma + '.json').then(function (r) { if (!r.ok) throw new Error('mock thieu ' + req.f); return r.json(); });
     else {
-      job.req.k = K;
+      req.k = K;
       var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 330000) : 0;
-      p = fetch(API, {method: 'POST', body: JSON.stringify(job.req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
+      p = fetch(API, {method: 'POST', body: JSON.stringify(req), headers: {'Content-Type': 'text/plain;charset=utf-8'}, redirect: 'follow', signal: ac ? ac.signal : undefined})
         .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'chờ quá 5,5 phút (máy chủ Google cắt ở 6 phút)' : String(e && e.message || e)); });
     }
-    var xong = false; function het() { if (!xong) { xong = true; dangGoi--; bao(); } }
-    function loi(e) {
+    function xong() { var ds = DANG[kh] || []; delete DANG[kh]; dangGoi--; bao(); return ds; }
+    function loi(ds, e) {
       var err = e instanceof Error ? e : new Error(String(e));
-      if (A.baoLoi) A.baoLoi(job.req.f, err.message);
-      if (job.hong) { try { job.hong(err); } catch (x) {} } else if (job.ok) { try { job.ok(null); } catch (x) {} }
+      if (ds.some(function (j) { return !cu(j); }) && A.baoLoi) A.baoLoi(req.f, err.message);
+      ds.forEach(function (j) { trao(j, null, err); });
     }
     p.then(function (d) {
-      het();
-      if (d && d.loi === 'khoa') { K = ''; cho.push(job); if (A.hienDN) A.hienDN('Mã Soi Điểm có thể đã đổi. Nhập lại mã.'); return; }
-      if (!d || !d.ok) return loi(new Error(d && d.loi || 'máy chủ không trả số'));
-      try { job.ok && job.ok(d.v); } catch (x) { if (window.console) console.error(job.req.f, x); }
-    }, function (e) { het(); loi(e); });
+      var ds = xong();
+      if (d && d.loi === 'khoa') { K = ''; ds.forEach(function (j) { if (!cu(j)) cho.push(j); }); if (A.hienDN) A.hienDN('Mã Soi Điểm có thể đã đổi. Nhập lại mã.'); return; }
+      if (!d || !d.ok) return loi(ds, new Error(d && d.loi === 'ma shop' ? 'chỉ nhận 40909 (cả khu vực) hoặc mã siêu thị' : (d && d.loi || 'máy chủ không trả số')));
+      ds.forEach(function (j) { trao(j, d.v); });
+    }, function (e) { loi(xong(), e); });
   }
   function goi(f, args, ok, hong) {
     if (!LOAI[f]) { setTimeout(function () { var e = new Error('app chưa có ' + f); if (hong) hong(e); else if (ok) try { ok(null); } catch (x) {} }, 0); return; }
     var th = new Date().getMonth() + 1, ma = 40909;
-    if (LOAI[f] === 1) { ma = args[0]; th = args[1]; } else if (LOAI[f] === 2) { th = args[0]; }
-    gui({req: {a: 'w', f: f, ma: ma, th: th}, ok: ok, hong: hong});
+    if (LOAI[f] === 1) { ma = String(args[0] == null ? '' : args[0]).trim(); th = args[1];
+      if (!/^\d{1,7}$/.test(ma)) { setTimeout(function () { var e = new Error('Chỉ nhận 40909 (cả khu vực) hoặc mã siêu thị'); if (A.baoLoi) A.baoLoi(f, e.message); if (hong) hong(e); else if (ok) try { ok(null); } catch (x) {} }, 0); return; }
+    } else if (LOAI[f] === 2) { th = args[0]; }
+    gui({req: {f: f, ma: ma, th: th}, ok: ok, hong: hong, l: (LOAI[f] === 1 || f === 'layToanCanh') ? A.luot : null});
   }
   function runner() {
     var s = null, h = null, o = new Proxy({}, {get: function (_, ten) {
@@ -1900,7 +1911,7 @@ th{letter-spacing:.25px}
     + '<div class="tn">Sức Khỏe STR<small>Khu vực Trần Quốc Nam · 40909</small></div><div class="tt" id="appTT"><i></i><span>Sẵn sàng</span></div></div>');
   wrap.insertBefore(head, wrap.firstChild);
   var tt = document.getElementById('appTT');
-  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.textContent = n ? 'Đang tải ' + n + ' phần' : 'Số mới lúc ' + new Date().toTimeString().slice(0, 5); });
+  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : ''); tt.lastChild.textContent = n ? 'Đang tải ' + n + ' phần' : 'Tải xong lúc ' + new Date().toTimeString().slice(0, 5); });
   // thanh tab: bieu tuong + ten (ngan tren thanh, day du khi re chuot)
   var IC = {sk: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', cb: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     ln: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t12: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
@@ -1914,7 +1925,7 @@ th{letter-spacing:.25px}
   var q = document.getElementById('q'), sr = document.querySelector('.search-row');
   q.setAttribute('inputmode', 'numeric'); q.setAttribute('autocomplete', 'off');
   var chips = el('<div id="appChips"></div>'); sr.parentNode.appendChild(chips);
-  function gan() { try { return JSON.parse(doc('kvw_gan') || '[]'); } catch (e) { return []; } }
+  function gan() { try { return JSON.parse(doc('kvw_gan') || '[]').filter(function (x) { return /^\d{3,7}$/.test(x); }); } catch (e) { return []; } }
   function veChips() {
     var v = q.value.trim(), L = gan(), h = '<span class="nh">Xem nhanh</span><button data-q="' + USER_ALL + '"' + (v === USER_ALL ? ' class="on"' : '') + '>Cả khu vực</button>';
     L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + (v === x ? ' class="on"' : '') + '>ST ' + esc2(x) + '</button>'; });
@@ -1924,7 +1935,9 @@ th{letter-spacing:.25px}
   var tc = window.traCuu;
   window.traCuu = function () {
     var v = q.value.trim();
-    if (v) { luu('kvw_q', v); if (v !== USER_ALL) { var L = gan().filter(function (x) { return x !== v; }); L.unshift(v); luu('kvw_gan', JSON.stringify(L.slice(0, 5))); } }
+    A.luot++;   // DE_55 loi 1: ket qua tra cuu truoc ve muon thi bo
+    var gv = document.getElementById('gvVal'); if (gv) gv.textContent = '…';   // DE_55 loi 3: o Doc nhanh khong doc nham LN Fresh cua ST truoc
+    if (/^\d{3,7}$/.test(v)) { luu('kvw_q', v); if (v !== USER_ALL) { var L = gan().filter(function (x) { return x !== v; }); L.unshift(v); luu('kvw_gan', JSON.stringify(L.slice(0, 5))); } }
     tc(); veChips();
   };
   // bao loi + dang nhap
@@ -1949,7 +1962,7 @@ th{letter-spacing:.25px}
     setTimeout(function () { var i = document.getElementById('appMa'); if (i) i.focus(); }, 50);
   };
   // mo app: tu xem lai ma lan truoc (mac dinh ca khu vuc) + tab lan truoc
-  q.value = doc('kvw_q') || USER_ALL; veChips();
+  var q0 = doc('kvw_q'); q.value = /^\d{3,7}$/.test(q0 || '') ? q0 : USER_ALL; veChips();   // DE_55 loi 4: chi nho ma so
   window.traCuu();
   var tab = doc('kvw_tab'); if (!/^(sk|cb|ln|t12)$/.test(tab || '')) tab = 'sk';
   window.waShow(tab); window.scrollTo(0, 0);
