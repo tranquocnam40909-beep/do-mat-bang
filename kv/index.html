@@ -2141,20 +2141,22 @@ table.theBang td.dai{grid-column:1/-1}
 #wa-t12 .tdc.doi{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
 #wa-t12 .tdc.doi>.tdcB{border-left:1px dotted var(--line);padding-left:20px}
 
-/* 11/12 anh Nam: man gan vuong (Fold7 mo, tablet) -> 3 the chuong trinh nam ngang, ban gon: nhan tren - so duoi */
+/* 11/12 anh Nam: man rong (Fold7 mo, tablet, may tinh) -> moi the chuong trinh NAM NGANG 1 dai: trai = ten + % + thanh muc, phai = 6 o so 3 cot */
 #wa-t12{container-type:inline-size}
-@container (min-width:600px) and (max-width:1079px){
-  #wa-t12 .tdg{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
-  #wa-t12 .tdc{padding:12px 12px 10px!important}
-  #wa-t12 .tdc .lab{flex-direction:column;gap:1px;font-size:11px;letter-spacing:.2px}
-  #wa-t12 .tdc .lab span+span{font-weight:700;opacity:.8}
-  #wa-t12 .tdc .big{font-size:28px!important;margin-top:4px}
-  #wa-t12 .tdc .big small{display:block;margin:2px 0 0;font-size:11px}
-  #wa-t12 .tdc .bar{margin:22px 0 24px}
-  #wa-t12 .tdc .row{flex-direction:column;align-items:stretch;gap:1px;padding:5px 0;font-size:12px}
-  #wa-t12 .tdc .row>span:first-child{font-size:11px}
-  #wa-t12 .tdc .row b{text-align:left;font-size:14px}
-  #wa-t12 .tdc .row b small{font-size:10.5px;line-height:1.3}
+@container (min-width:600px){
+  #wa-t12 .tdg{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+  #wa-t12 .tdc.doi.nam{display:grid;grid-template-columns:minmax(210px,27%) minmax(0,1fr);column-gap:20px;align-items:center;padding:14px 18px 12px!important}
+  #wa-t12 .tdc.nam>.tdcA{min-width:0}
+  #wa-t12 .tdc.nam>.tdcB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;border-left:1px dotted var(--line);padding-left:20px;align-self:stretch;align-content:center}
+  #wa-t12 .tdc.nam .lab{font-size:11.5px;flex-direction:column;gap:1px}
+  #wa-t12 .tdc.nam .lab span+span{font-weight:700;opacity:.8}
+  #wa-t12 .tdc.nam .big{font-size:30px!important;margin-top:4px}
+  #wa-t12 .tdc.nam .big small{display:block;margin:2px 0 0;font-size:11px}
+  #wa-t12 .tdc.nam .bar{margin:24px 0 22px}
+  #wa-t12 .tdc.nam .row{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:1px;padding:0;font-size:12px;border-bottom:0}
+  #wa-t12 .tdc.nam .row>span:first-child{font-size:11px}
+  #wa-t12 .tdc.nam .row b{text-align:left;font-size:15px;line-height:1.3}
+  #wa-t12 .tdc.nam .row b small{font-size:10.5px;line-height:1.3}
 }
 #lnwrap thead th{background:var(--thead,#eef3ec)!important}   /* 11/12: tieu de dac, khong lo dong so ben duoi */
 tr.anBot{display:none!important}
@@ -2375,8 +2377,10 @@ tr.anBot{display:none!important}
         });
         var tdg = t12.querySelector('.tdg');   // 11/12 ZF7: 3 the, luoi 2 cot -> the cuoi trai ca hang, chia 2 cot ben trong
         if (tdg) { var ds = [].slice.call(tdg.children).filter(function (x) { return x.classList.contains('tdc'); }), hai = getComputedStyle(tdg).gridTemplateColumns.split(' ').length === 2, cuoi = ds[ds.length - 1];
-          ds.forEach(function (x) { if (x !== cuoi || !hai || ds.length % 2 === 0) { if (x.classList.contains('doi')) { var a = x.querySelector('.tdcA'), b2 = x.querySelector('.tdcB'); [].slice.call(a.childNodes).concat([].slice.call(b2.childNodes)).forEach(function (n) { x.appendChild(n); }); a.remove(); b2.remove(); x.classList.remove('doi'); } } });
-          if (cuoi && hai && ds.length % 2 && !cuoi.classList.contains('doi')) { var A2 = document.createElement('div'), B2 = document.createElement('div'); A2.className = 'tdcA'; B2.className = 'tdcB'; var vaoB = false; [].slice.call(cuoi.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.classList.contains('row')) vaoB = true; (vaoB ? B2 : A2).appendChild(n); }); cuoi.appendChild(A2); cuoi.appendChild(B2); cuoi.classList.add('doi'); } }
+          var csT = getComputedStyle(t12), nam = t12.clientWidth - parseFloat(csT.paddingLeft) - parseFloat(csT.paddingRight) >= 600;   // = dung nguong @container (min-width:600px) cua #wa-t12   // 11/12 anh Nam: man rong -> moi the nam ngang (tach trai / phai)
+          var gop = function (x) { if (!x.classList.contains('doi')) return; var a = x.querySelector('.tdcA'), b2 = x.querySelector('.tdcB'); [].slice.call(a.childNodes).concat([].slice.call(b2.childNodes)).forEach(function (n) { x.appendChild(n); }); a.remove(); b2.remove(); x.classList.remove('doi'); };
+          var tach = function (x) { if (x.classList.contains('doi')) return; var A2 = document.createElement('div'), B2 = document.createElement('div'); A2.className = 'tdcA'; B2.className = 'tdcB'; var vaoB = false; [].slice.call(x.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.classList.contains('row')) vaoB = true; (vaoB ? B2 : A2).appendChild(n); }); x.appendChild(A2); x.appendChild(B2); x.classList.add('doi'); };
+          ds.forEach(function (x) { if (nam || (x === cuoi && hai && ds.length % 2)) tach(x); else gop(x); x.classList.toggle('nam', nam); }); }
         [].forEach.call(t12.querySelectorAll('.bar'), function (bar) {   // nhan muc (108% 110%) gan nhau -> ha nhan sau xuong 1 dong, khoi chong chu
           var tr0 = null, ha = false; [].forEach.call(bar.querySelectorAll('em b'), function (b3) { b3.style.top = ''; var q = b3.getBoundingClientRect(); if (tr0 && q.left < tr0.right + 3 && q.width) { b3.style.top = '33px'; ha = true; } else tr0 = q; }); bar.style.marginBottom = ha ? '36px' : ''; });   // DE_63: nhan ha xuong -> noi le duoi thanh, khong cham dong; so voi nhan tren gan nhat
         var bx = document.getElementById('t12Bang'), tb = bx && bx.querySelector('table');
