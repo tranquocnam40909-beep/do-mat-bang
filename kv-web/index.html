@@ -1676,11 +1676,15 @@ function namRender(r){
   '50025':[0,0,0],'50026':[70804238,74022613,77240987],'50029':[70804238,74022613,77240987],
   '50030':[70804238,74022613,77240987],'50172':[0,0,0]
  };
- /* Rule T12 (01/12 - 31/12/2026, POS 835 bảng nganhhang): Nhà bếp theo target từng ST; CSNC - CSCN base T11; Bia - Nước base T10 */
+ /* 11/12/2026 (anh Nam đồng ý): CSNC - CSCN và Bia - Nước theo TARGET TỪNG ST của hệ thống (sheet "Miền Tây - Thi đua FMCG 12/2026", Report Siêu thị, đọc 11/12) - KV = tổng target ST (CS 11.112 / BN 13.195 tr = Report QLTP) */
+ var SLHT=60;   /* số ST của QLTP 40909 trong hệ thống (Report QLTP 11/12) - QLTP CS / Bia - Nước tính theo số này như Report */
+ var TGCS={'8363':[280775159,285974699,298973549],'8828':[234727644,239074452,249941473],'7665':[365093665,371854659,388757144],'6384':[190746119,194278455,203109294],'5396':[215762082,219757677,229746662],'14564':[141798896,144424801,150989565],'9495':[380285360,387327681,404933485],'14536':[105764817,107723425,112619944],'50026':[83461451,85007033,88870989],'14551':[175832332,179088487,187228872],'50030':[68554709,69824240,72998069],'29778':[72710563,74057055,77423284],'37030':[68670368,69942041,73121225],'36327':[72414554,73755564,77108090],'34610':[57280702,58341456,60993340],'34673':[75262781,76656536,80140924],'5153':[187949965,191430520,200131907],'5152':[544833330,554922837,580146602],'5414':[402524656,409978817,428614217],'9153':[429787780,437746813,457644395],'14012':[141628417,144251165,150808036],'36757':[51785716,52744711,55142198],'6434':[258136887,262917200,274867981],'6477':[296972870,302472368,316221112],'6525':[200940990,204662119,213964943],'6785':[240312512,244762744,255888323],'14592':[114940592,117069121,122390445],'14664':[218278177,222320365,232425836],'14986':[110166713,112206838,117307148],'30400':[138804140,141374587,147800705],'35544':[56021386,57058819,59652402],'35657':[63326045,64498750,67430511],'36191':[42126281,42906398,44856688],'36041':[62335868,63490236,66376155],'6294':[271478642,276506024,289074480],'14823':[103910802,105835077,110645762],'28717':[84179758,85738642,89635853],'34706':[66767763,68004203,71095303],'5151':[480841812,489746290,512007485],'5405':[452216191,460590565,481526499],'5489':[326497545,332543796,347659423],'5818':[416696921,424413530,443705054],'6135':[286902815,292215831,305498368],'6136':[250226477,254860300,266444859],'7661':[336616953,342850600,358434719],'7664':[240760186,245218708,256365013],'8104':[440629190,448788990,469188490],'8153':[199782863,203482545,212731752],'9020':[408462245,416026360,434936649],'14586':[98337169,100158227,104710874],'14619':[173268903,176477586,184499294],'28632':[126138138,128474029,134313758],'28724':[83688808,85238601,89113083],'36325':[63045600,64213112,67131889],'50029':[51906030,52867253,55270310]};
+ var TGBN={'8363':[261807238,284573085],'8828':[227356639,247126781],'7665':[565974185,615189331],'6384':[374381113,406935993],'5396':[225851721,245491001],'14564':[152503509,165764684],'9495':[464988425,505422201],'14536':[143008506,155444029],'50026':[195474431,212472207],'14551':[123358284,134085091],'50030':[195474431,212472207],'29778':[485920102,528174024],'37030':[195474431,212472207],'36327':[48532984,52753244],'34610':[54510400,59250435],'34673':[67304373,73156928],'5153':[184583631,200634381],'5152':[412462046,448328311],'5414':[386439076,420042474],'9153':[219863372,238981926],'14012':[247485403,269005873],'36757':[195474431,212472207],'6434':[454881424,494436330],'6477':[187765201,204092610],'6525':[178758727,194302964],'6785':[109260870,118761815],'14592':[71058796,77237821],'14664':[147728989,160574988],'14986':[63991052,69555491],'30400':[80876824,87909591],'35544':[41918517,45563605],'35657':[66914836,72733518],'36191':[55000488,59783139],'36041':[8249261,8966588],'6294':[198785809,216071531],'14823':[146759090,159520750],'28717':[219937318,239062303],'34706':[64436676,70039865],'5151':[182823137,198720801],'5405':[311698914,338803168],'5489':[628244211,682874143],'5818':[571627789,621334554],'6135':[430212717,467622519],'6136':[273850772,297663883],'7661':[317546726,345159485],'7664':[367019725,398934484],'8104':[804157179,874083890],'8153':[209849176,228096930],'9020':[533016292,579365535],'14586':[252873250,274862229],'14619':[152076815,165300886],'28632':[188921580,205349544],'28724':[185791938,201947759],'36325':[64786812,70420448],'50029':[195474431,212472207]};
+ /* Rule T12 (01/12 - 31/12/2026, POS 835 bảng nganhhang): cả 3 chương trình theo target từng ST; tỷ lệ thưởng theo Rule hệ thống đọc 11/12 */
  var CT=[
-  {k:'nb',ten:'Nhà bếp',ngan:'Nhà bếp',tg:true,act:'nbN',bl:'target',lv:[1.10,1.15,1.20],st:[0.0045,0.009,0.0135],ql:[0.0003,0.0005,0.0008],ktgTxt:'không có target'},
-  {k:'cs',ten:'CS Nhà cửa & CS Cá nhân',ngan:'CSNC - CSCN',base:'cs11',act:'csN',nd:'nd11',ndx:15,bl:'T11',lv:[1.08,1.10,1.15],fx:true,stN:[450e3,630e3,900e3],stL:[450e3,630e3,900e3],qlST:[25e3,35e3,50e3],ktgTxt:'bán dưới 15 ngày T11'},
-  {k:'bn',ten:'Bia - Nước',ngan:'Bia - Nước',base:'bn10',act:'bnN',nd:'nd10',ndx:15,bl:'T10',lv:[1.15,1.25],fx:true,stN:[360e3,630e3],stL:[540e3,810e3],qlN:[20e3,35e3],qlL:[30e3,45e3],ktgTxt:'bán dưới 15 ngày T10'}
+  {k:'nb',ten:'Nhà bếp',ngan:'Nhà bếp',tg:true,act:'nbN',bl:'target',lv:[1.10,1.15,1.20],st:[0.00375,0.0075,0.01125],ql:[0.001,0.002,0.003],ktgTxt:'không có target'},
+  {k:'cs',ten:'CS Nhà cửa & CS Cá nhân',ngan:'CSNC - CSCN',tg:true,tgm:'cs',act:'csN',bl:'target',lv:[1.08,1.10,1.15],fx:true,stN:[375e3,525e3,750e3],stL:[375e3,525e3,750e3],qlST:[100e3,140e3,200e3],ktgTxt:'không có target'},
+  {k:'bn',ten:'Bia - Nước',ngan:'Bia - Nước',tg:true,tgm:'bn',act:'bnN',bl:'target',lv:[1.15,1.25],fx:true,stN:[300e3,525e3],stL:[450e3,675e3],qlN:[80e3,140e3],qlL:[120e3,180e3],ktgTxt:'không có target'}
  ];
  /* 2 ST ngưng bán từ 22/10: ẩn khỏi bảng, nhưng base VẪN cộng vào tổng KV (như T11) */
  var BO={'14978':1,'14652':1};
@@ -1693,11 +1697,11 @@ function namRender(r){
  function mucT(v,T){ var n=0; T.forEach(function(t){ if(v>=t) n++; }); return n; }
  function bd(n,max){ return n===0?'<span class="bd b0">chưa đạt</span>':'<span class="bd '+(n===max?'bx':'b1')+'">đạt mức '+n+(n===max?' · cao nhất':'')+'</span>'; }
  function cls(cc,c){ if(cc.r==null) return ''; if(cc.m===c.lv.length) return 'c3'; if(cc.m>0) return 'c2'; return cc.r>=c.lv[0]-0.05?'c1':'c0'; }
- /* base hiệu lực: như T11 - ST chưa bán tháng base sớm nhất (T10) không tham gia (DT vẫn cộng tổng KV);
+ /* base hiệu lực (11/12: cả 3 chương trình theo target từng ST hệ thống - phần CSNC/Bia base T11/T10 bên dưới là luật cũ, không còn dùng): ST không có target không tham gia (DT vẫn cộng tổng KV);
     Nhà bếp: ST không có target hoặc target = 0 không tham gia; CSNC base thiếu ngày T11 / Bia - Nước base thiếu ngày T10: chưa tính thưởng ST.
     T12 không có base mặc định (T11 có 192.038.622 cho Bia - Nước). */
  function eb(c,x){
-  if(c.tg){ var t=TG[String(x.ma)]; if(!t||!(t[0]>0)) return {b:0,ktg:true}; return {b:t[0]/c.lv[0],T:t}; }
+  if(c.tg){ var t=(c.tgm==='cs'?TGCS:(c.tgm==='bn'?TGBN:TG))[String(x.ma)]; if(!t||!(t[0]>0)) return {b:0,ktg:true}; return {b:t[0]/c.lv[0],T:t}; }
   if(!(x[c.nd]>=c.ndx)) return {b:0,ktg:true};   /* 03/12: cùng luật thẻ bot - bán dưới 15 ngày tháng gốc = không tham gia, base không cộng KV */
   var b=x[c.base]||0; return {b:b,T:c.lv.map(function(l){ return l*b; })}; }
  function gon(t){ return String(t).replace(/^BHX_[A-Z]+_[A-Z]+ - /,'').replace(/^Thửa \d+ /,'').replace('( ','('); }
@@ -1739,12 +1743,12 @@ function namRender(r){
    if(c.ql){
     if(n>0){ o.thQL=P*c.ql[n-1]; o.qlTxt='KV đạt mức '+n+': DT dự kiến KV × '+vn(c.ql[n-1]*100,2)+'%'; }
     else { o.thQL=o.Pdat*c.ql[0]; o.qlTxt='KV chưa đạt: DT '+o.dat+' ST đạt × '+vn(c.ql[0]*100,2)+'%'; } }
-   /* QLTP CSNC - CSCN: KV đạt → mỗi ST đạt × 25 / 35 / 50k theo mức của ST; KV chưa đạt → mỗi ST đạt × 25k (mức 1) */
+   /* QLTP CSNC - CSCN (như Report QLTP hệ thống): KV đạt mức n → số ST hệ thống × 100 / 140 / 200k theo mức KV; KV chưa đạt → mỗi ST đạt × 100k (mức 1) */
    if(c.qlST){
-    if(n>0){ o.thQL=o.qlM; o.qlTxt=o.dat+' ST đạt × 25 / 35 / 50k theo mức từng ST'; }
-    else { o.thQL=o.dat*c.qlST[0]; o.qlTxt='KV chưa đạt: '+o.dat+' ST đạt × 25k'; } }
-   /* QLTP Bia - Nước: theo khuôn T11 (KV đạt mức n → mọi ST × mức n theo size) */
-   if(n>0 && c.qlN){ var nl=KQ.st.filter(function(s){return lon(s.x);}).length, nn=KQ.st.length-nl;
+    if(n>0){ o.thQL=SLHT*c.qlST[n-1]; o.qlTxt='KV đạt mức '+n+': '+SLHT+' ST × '+vn(c.qlST[n-1]/1e3,0)+'k'; }
+    else { o.thQL=o.dat*c.qlST[0]; o.qlTxt='KV chưa đạt: '+o.dat+' ST đạt × '+vn(c.qlST[0]/1e3,0)+'k'; } }
+   /* QLTP Bia - Nước (như Report hệ thống): KV đạt mức n → số ST hệ thống (60) × mức n theo size */
+   if(n>0 && c.qlN){ var nl=KQ.st.filter(function(s){return lon(s.x);}).length, nn=Math.max(SLHT,KQ.st.length)-nl;
     o.thQL=nn*c.qlN[n-1]+nl*c.qlL[n-1]; o.qlTxt=nn+' ST × '+vn(c.qlN[n-1]/1e3,0)+'k + '+nl+' ST ≥2 tỷ × '+vn(c.qlL[n-1]/1e3,0)+'k'; }
    KQ.tong.st+=o.thST; KQ.tong.ql+=o.thQL;
    KQ.ct.push(o);
@@ -1821,7 +1825,7 @@ function namRender(r){
   var nL=K.st.filter(function(s){return lon(s.x);}).length;
   var b=function(id,t){ return '<button data-loc="'+id+'" class="'+(ST.loc===id?'on':'')+'">'+t+'</button>'; };
   var ar=function(k){ return ST.sk===k?(ST.asc?' ▲':' ▼'):''; };
-  var h='<h2>Theo siêu thị</h2><div class="h2s">% dự kiến cuối tháng so base (Nhà bếp so target mức 1 ÷ 110%) · dòng dưới: bán thêm mỗi ngày để lên mức kế. Bấm tiêu đề cột để sắp xếp.</div>';
+  var h='<h2>Theo siêu thị</h2><div class="h2s">% dự kiến cuối tháng so target mức 1 ÷ % mức 1 (target từng ST của hệ thống) · dòng dưới: bán thêm mỗi ngày để lên mức kế. Bấm tiêu đề cột để sắp xếp.</div>';
   h+='<div class="tl">'+b('all','Tất cả '+all)+b('khong','Chưa đạt CT nào '+nK)+b('sat','Sát mức (≤ 25%) '+nS)+b('lon','Size ≥ 2 tỷ '+nL)+'<input id="t12Q" placeholder="Tìm mã / tên siêu thị…" value="'+esc(ST.q)+'"></div>';
   h+='<div class="tw cao"><table><thead><tr><th class="so" data-sk="ten">Siêu thị'+ar('ten')+'</th>'+CT.map(function(c){ return '<th class="so" data-sk="'+c.k+'">'+c.ten+ar(c.k)+'<span class="lv">'+c.lv.map(function(l){return Math.round(l*100);}).join(' / ')+'% · '+(c.tg?'target ST':'base '+c.bl)+'</span></th>'; }).join('')+'<th class="so" data-sk="dat">CT đạt'+ar('dat')+'</th><th class="so" data-sk="tot">Thưởng ST dự kiến'+ar('tot')+'</th></tr></thead><tbody>';
   h+='<tr class="tong"><td>TỔNG KV 40909 · '+all+' ST</td>'+K.ct.map(function(o){ return K.N?'<td>'+pc(o.r,1)+'<span class="s">'+(o.n?'mức '+o.n:'chưa đạt')+'</span></td>':'<td>'+tr(o.TT[0]/SN,1)+' tr/ngày<span class="s">mức 1 · '+(o.c.tg?'target ':'base ')+tr(o.c.tg?o.TT[0]:o.B)+' tr</span></td>'; }).join('')+'<td>-</td><td>'+tr(K.tong.st,1)+' tr</td></tr>';
