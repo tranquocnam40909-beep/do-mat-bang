@@ -2133,6 +2133,22 @@ table.theBang td.dai{grid-column:1/-1}
 /* 3 the chuong trinh: luoi 2 cot thi the le cuoi trai ca hang, ben trong chia 2 cot (khong de 1 the mo coi) */
 #wa-t12 .tdc.doi{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
 #wa-t12 .tdc.doi>.tdcB{border-left:1px dotted var(--line);padding-left:20px}
+
+/* 11/12 anh Nam: man gan vuong (Fold7 mo, tablet) -> 3 the chuong trinh nam ngang, ban gon: nhan tren - so duoi */
+#wa-t12{container-type:inline-size}
+@container (min-width:600px) and (max-width:1079px){
+  #wa-t12 .tdg{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
+  #wa-t12 .tdc{padding:12px 12px 10px!important}
+  #wa-t12 .tdc .lab{flex-direction:column;gap:1px;font-size:11px;letter-spacing:.2px}
+  #wa-t12 .tdc .lab span+span{font-weight:700;opacity:.8}
+  #wa-t12 .tdc .big{font-size:28px!important;margin-top:4px}
+  #wa-t12 .tdc .big small{display:block;margin:2px 0 0;font-size:11px}
+  #wa-t12 .tdc .bar{margin:22px 0 24px}
+  #wa-t12 .tdc .row{flex-direction:column;align-items:stretch;gap:1px;padding:5px 0;font-size:12px}
+  #wa-t12 .tdc .row>span:first-child{font-size:11px}
+  #wa-t12 .tdc .row b{text-align:left;font-size:14px}
+  #wa-t12 .tdc .row b small{font-size:10.5px;line-height:1.3}
+}
 tr.anBot{display:none!important}
 .a-nganh .twrap{flex-basis:430px!important}
 .xemHet{display:block;width:100%;margin:10px 0 2px;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:44px;font-size:14px;font-weight:700;color:var(--dgrn);cursor:pointer}
