@@ -2499,6 +2499,9 @@ tr.anBot{display:none!important}
 html.kinh{--kinh:rgba(255,255,255,.7);--kvien:rgba(255,255,255,.72);--kbong:0 10px 30px -12px rgba(19,32,51,.32),0 2px 6px rgba(19,32,51,.06);--ksang:inset 0 1px 0 rgba(255,255,255,.95);
   --lo:cubic-bezier(.3,1.35,.45,1);--em:cubic-bezier(.2,.8,.2,1);background:#E9F2E7}
 html.kinh body{background:transparent}
+/* 11/12 anh Nam (video Fold7): trang truot ngang ~26px khi vuot -> khoa truc ngang cua trang (bang van cuon ngang trong khung rieng) */
+html.kinh{overflow-x:hidden}html.kinh body{overflow-x:hidden;overflow-x:clip}
+#appTT,#kdTT{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #kinhNen{position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 45% at 8% 4%,rgba(134,239,172,.55),transparent 70%),radial-gradient(55% 40% at 100% 28%,rgba(94,234,212,.32),transparent 70%),
   radial-gradient(70% 50% at 20% 100%,rgba(190,242,100,.28),transparent 70%),radial-gradient(50% 40% at 95% 95%,rgba(74,222,128,.25),transparent 70%),linear-gradient(180deg,#EEF6EC,#E6F0E5)}
@@ -2647,5 +2650,18 @@ html.kinh #cbTit .cbcnt[style*="--red"]::after{content:"";position:absolute;inse
     if (!hen) hen = requestAnimationFrame(lam);
   }).observe(document.body, {childList: true, subtree: true, characterData: true});
   ['scope', 'cbBody', 'vhBody', 'nhBody', 'frBody'].forEach(function (i) { var e = document.getElementById(i); if (e) { xet(e); [].forEach.call(e.children, xet); } });
+  // 5) bat benh tai cho: giu ngon tren chu "Tai xong luc..." 0,7 giay -> hien thong so man hinh (chi doc, khong doi gi)
+  function doMay() {
+    var W = document.documentElement.clientWidth, V = window.visualViewport, mx = 0, ten = '-';
+    [].forEach.call(document.querySelectorAll('body *'), function (e) { var r = e.getBoundingClientRect(); if (!r.width || r.right <= W + 0.5 || (e.parentElement && e.parentElement.closest('.twrap,.tw,.nhChon,.tcChon,.nmk,thead,#waNav,#kinhDau,#appToast'))) return; if (r.right > mx) { mx = r.right; ten = (e.id ? '#' + e.id : (e.className && e.className.baseVal == null ? '.' + String(e.className).split(' ')[0] : e.tagName)); } });
+    var fs = parseFloat(getComputedStyle(document.body).fontSize);
+    return 'Màn ' + W + '×' + document.documentElement.clientHeight + ' · dpr ' + (window.devicePixelRatio || 1).toFixed(2) + ' · zoom ' + (V ? V.scale.toFixed(2) + ' (khung ' + Math.round(V.width) + ', lệch ' + Math.round(V.offsetLeft) + ')' : '?') + ' · cuộn ngang ' + Math.round(window.scrollX) + ' · trang rộng ' + document.body.scrollWidth + ' · chữ ' + fs + 'px · tràn: ' + (mx ? ten + ' ' + Math.round(mx) : 'không');
+  }
+  var giu = 0;
+  [document.getElementById('appTT'), document.getElementById('kdTT')].forEach(function (ttEl) { if (!ttEl) return;
+    ttEl.addEventListener('pointerdown', function () { clearTimeout(giu); giu = setTimeout(function () { var A = window.__APP; if (A && A.baoLoi) A.baoLoi('tim', doMay()); }, 700); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { ttEl.addEventListener(k, function () { clearTimeout(giu); }); });
+  });
+  window.__doMay = doMay;
 })();
 </script>
