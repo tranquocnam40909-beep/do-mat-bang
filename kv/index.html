@@ -2021,6 +2021,9 @@ th{letter-spacing:.25px}
 }
 .twrap.rong{-webkit-mask-image:linear-gradient(90deg,#000 93%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 93%,rgba(0,0,0,.25))}
 .twrap.rong.het{-webkit-mask-image:none;mask-image:none}
+/* 11/12 anh Nam ZF7: hang nut cuon ngang khong 'tran vien' - mep phai mo dan, cuon het thi bo */
+.nhChon.rong,.tcChon.rong,#t12Bang.the thead tr.rong{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+.nhChon.rong.het,.tcChon.rong.het,#t12Bang.the thead tr.rong.het{-webkit-mask-image:none;mask-image:none}
 /* dang nhap + bao loi */
 #appDN{position:fixed;inset:0;z-index:100;background:rgba(19,32,51,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
 #appDN form{background:#fff;border-radius:20px;padding:22px 20px;width:min(380px,100%);box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
@@ -2035,6 +2038,7 @@ th{letter-spacing:.25px}
 
 /* 10/12 anh Nam: app khong zoom ca trang (ke ca thanh dock) khi chum 2 ngon / cham 2 lan / cham o go (iOS tu zoom o chu < 16px) */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*,*::before,*::after{touch-action:pan-x pan-y}   /* 11/12: ca trong bang/khung cuon rieng (touch-action khong truyen qua khung cuon) */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 /* 10/12 anh Nam: tab CANH BAO toi uu man hep */
 #wa-cb .cbg2>*,#wa-cb .cbc2>*{min-width:0}
@@ -2127,6 +2131,15 @@ table.theBang td::before{content:attr(data-l);color:var(--mut);font-size:11.5px;
 table.theBang td:first-child{grid-column:1/-1;justify-content:flex-start;text-align:left!important;font-weight:700}
 table.theBang td:first-child::before{content:none}
 table.theBang td.dai{grid-column:1/-1}
+
+/* 11/12 anh Nam ZF7: o 3 chuong trinh trong the ST deu nhau - o 'khong tham gia' cung co nen, cao bang nhau, vien mem */
+#t12Bang.the tbody td:nth-child(n+2):nth-child(-n+4){align-self:stretch;border:1px solid rgba(20,50,30,.07)!important;display:flex;flex-direction:column;justify-content:center;min-height:62px}
+#t12Bang.the tbody td:nth-child(n+2):nth-child(-n+4):not(.c0):not(.c1):not(.c2):not(.c3){background:var(--page,#f6f8f4)!important;color:var(--mut)}
+#t12Bang.the tbody tr.tong td:nth-child(n+2):nth-child(-n+4){background:#fff!important;color:inherit}
+#t12Bang.the tbody tr{row-gap:8px;padding:12px}
+/* 3 the chuong trinh: luoi 2 cot thi the le cuoi trai ca hang, ben trong chia 2 cot (khong de 1 the mo coi) */
+#wa-t12 .tdc.doi{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+#wa-t12 .tdc.doi>.tdcB{border-left:1px dotted var(--line);padding-left:20px}
 tr.anBot{display:none!important}
 .a-nganh .twrap{flex-basis:430px!important}
 .xemHet{display:block;width:100%;margin:10px 0 2px;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:44px;font-size:14px;font-weight:700;color:var(--dgrn);cursor:pointer}
@@ -2282,8 +2295,8 @@ tr.anBot{display:none!important}
   gy.addEventListener('mousedown', function (e) { e.preventDefault(); });
   gy.addEventListener('click', function (e) { var b = e.target.closest('button[data-q]'); if (!b) return; q.value = b.getAttribute('data-q'); gy.hidden = true; q.blur(); window.traCuu(); });
   // ---- bang rong: mep mo bao con cot, cuon het thi bo mo
-  function rongBang() { [].forEach.call(document.querySelectorAll('.twrap'), function (w) { w.classList.toggle('rong', w.scrollWidth > w.clientWidth + 16); w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }); }
-  document.addEventListener('scroll', function (e) { var w = e.target; if (w && w.classList && w.classList.contains('twrap')) w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }, true);
+  function rongBang() { [].forEach.call(document.querySelectorAll('.twrap,.nhChon,.tcChon,#t12Bang.the thead tr'), function (w) { w.classList.toggle('rong', w.scrollWidth > w.clientWidth + 16); w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }); }
+  document.addEventListener('scroll', function (e) { var w = e.target; if (w && w.classList && (w.classList.contains('twrap') || w.classList.contains('nhChon') || w.classList.contains('tcChon') || (w.tagName === 'TR' && w.closest('#t12Bang')))) w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }, true);
   A.nghe.push(function (n) { setTimeout(rongBang, 300); }); window.addEventListener('resize', rongBang);
   // ---- Toan canh nam vao luoi, sau Doc nhanh (so thang len truoc)
   // DE_58 loi 1: the nam nam trong bento (sau Doc nhanh) CHI khi #content dang hien; web an #content cho toi khi co Doanh thu -> luc do dua the nam ra truoc #scope, khong bi giau
@@ -2338,12 +2351,19 @@ tr.anBot{display:none!important}
           var x = h.nextElementSibling; h.parentNode.removeChild(h);
           while (x && (x.classList.contains('h2s') || x.classList.contains('tw') || x.classList.contains('tt'))) { var y = x.nextElementSibling; x.parentNode.removeChild(x); x = y; }
         });
+        var tdg = t12.querySelector('.tdg');   // 11/12 ZF7: 3 the, luoi 2 cot -> the cuoi trai ca hang, chia 2 cot ben trong
+        if (tdg) { var ds = [].slice.call(tdg.children).filter(function (x) { return x.classList.contains('tdc'); }), hai = getComputedStyle(tdg).gridTemplateColumns.split(' ').length === 2, cuoi = ds[ds.length - 1];
+          ds.forEach(function (x) { if (x !== cuoi || !hai || ds.length % 2 === 0) { if (x.classList.contains('doi')) { var a = x.querySelector('.tdcA'), b2 = x.querySelector('.tdcB'); [].slice.call(a.childNodes).concat([].slice.call(b2.childNodes)).forEach(function (n) { x.appendChild(n); }); a.remove(); b2.remove(); x.classList.remove('doi'); } } });
+          if (cuoi && hai && ds.length % 2 && !cuoi.classList.contains('doi')) { var A2 = document.createElement('div'), B2 = document.createElement('div'); A2.className = 'tdcA'; B2.className = 'tdcB'; var vaoB = false; [].slice.call(cuoi.childNodes).forEach(function (n) { if (n.nodeType === 1 && n.classList.contains('row')) vaoB = true; (vaoB ? B2 : A2).appendChild(n); }); cuoi.appendChild(A2); cuoi.appendChild(B2); cuoi.classList.add('doi'); } }
+        [].forEach.call(t12.querySelectorAll('.bar'), function (bar) {   // nhan muc (108% 110%) gan nhau -> ha nhan sau xuong 1 dong, khoi chong chu
+          var tr0 = null, ha = false; [].forEach.call(bar.querySelectorAll('em b'), function (b3) { b3.style.top = ''; var q = b3.getBoundingClientRect(); if (tr0 && q.left < tr0.right + 3 && q.width) { b3.style.top = '33px'; ha = true; } else tr0 = q; }); bar.style.marginBottom = ha ? '36px' : ''; });   // DE_63: nhan ha xuong -> noi le duoi thanh, khong cham dong; so voi nhan tren gan nhat
         var bx = document.getElementById('t12Bang'), tb = bx && bx.querySelector('table');
         if (tb && tb.tHead && tb.tHead.rows[0]) {
           var ngan = function (t) { return t.length <= 14 || t.indexOf('&') < 0 ? t : t.split('&').map(function (p) { return p.trim().split(/\s+/).map(function (w) { return /^[A-Z]{1,3}$/.test(w) ? w : w.charAt(0); }).join(''); }).join(' - '); };
           var L = [].map.call(tb.tHead.rows[0].cells, function (th, i) { var t = (th.childNodes[0] ? th.childNodes[0].textContent : th.textContent).replace(/[▲▼]/g, '').trim(); return i === 5 ? 'Thưởng' : ngan(t); });
           [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (tr) { [].forEach.call(tr.cells, function (td, i) { if (!td.hasAttribute('data-l')) td.setAttribute('data-l', L[i] || ''); }); });
           if (bx.clientWidth > 0) bx.classList.toggle('the', bx.clientWidth < 1000);   // bang day du can ~1.000 px; hep hon -> the (nguong co dinh, loc/sap khong nhay)
+          rongBang();
         }
       } finally { dangSua = false; }
     };
@@ -2353,6 +2373,8 @@ tr.anBot{display:none!important}
   }
   // 10/12 anh Nam: iOS bo qua user-scalable=no -> chan cu chum 2 ngon tren Safari (gesture*); cham 2 lan da chan bang touch-action
   ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, {passive: false}); });
+  // 11/12 anh Nam (Samsung Internet van zoom duoc): lop 3 - hai ngon tro len cham man thi chan luon cu dong cua trinh duyet (khong anh huong vuot 1 ngon)
+  ['touchstart', 'touchmove'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false}); });
   // 10/12 anh Nam "load rat cham": xong man dau -> tai ngam so cac tab khac vao may (mo tab la co ngay)
   var ngam = false;
   A.nghe.push(function (n) { if (n || ngam) return; ngam = true; setTimeout(function () {
