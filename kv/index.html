@@ -2492,8 +2492,10 @@ tr.anBot{display:none!important}
   // mo app: tu xem lai ma lan truoc (mac dinh ca khu vuc) + tab lan truoc
   var q0 = doc('kvw_q'); q.value = /^\d{3,7}$/.test(q0 || '') ? q0 : USER_ALL; veChips();   // DE_55 loi 4: chi nho ma so
   window.traCuu();
-  var tab = doc('kvw_tab'); if (!/^(sk|cb|ln|t12)$/.test(tab || '')) tab = 'sk';
+  var tabUrl = (location.search.match(/[?&]tab=(sk|cb|ln|t12)(?:&|$)/) || [])[1];   // 11/12 anh Nam: nut trong the bot LINE mo app dung tab (?tab=sk|cb|ln|t12)
+  var tab = tabUrl || doc('kvw_tab'); if (!/^(sk|cb|ln|t12)$/.test(tab || '')) tab = 'sk';
   window.waShow(tab); window.scrollTo(0, 0);
+  if (tabUrl) try { var qs = location.search.replace(/([?&])tab=[^&]*&?/, '$1').replace(/[?&]$/, ''); history.replaceState(null, '', location.pathname + qs + location.hash); } catch (e) {}   // chi bo ?tab (giu tham so khac): tai lai khong bi ep tab
 })();
 </script>
 <style id="app-kinh">
