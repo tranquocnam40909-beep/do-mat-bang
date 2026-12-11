@@ -2544,6 +2544,7 @@ html.kinh #appGoiY button:hover,html.kinh #appGoiY button:active{background:rgba
 html.kinh #appToast{background:rgba(19,32,51,.74);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.14);
   transform:translateX(-50%) translateY(-10px) scale(.96);transition:opacity .2s,transform .45s var(--lo),top .3s}
 html.kinh #appToast.hien{transform:translateX(-50%)}
+html.kinh #appToast{z-index:130}
 /* o tim + nut chip: kinh nhe, co vien sang */
 html.kinh .search-row input{box-shadow:inset 0 1px 2px rgba(19,32,51,.08);transition:box-shadow .25s}
 html.kinh .search-row input:focus{outline:0;box-shadow:0 0 0 4px rgba(255,255,255,.38)}
@@ -2664,6 +2665,184 @@ html.kinh #cbTit .cbcnt[style*="--red"]::after{content:"";position:absolute;inse
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { ttEl.addEventListener(k, function () { clearTimeout(giu); }); });
   });
   window.__doMay = doMay;
+})();
+</script>
+<style id="app-chup">
+/* ===== 11/12 anh Nam: NUT CHUP HINH + NUT LEN DAU TRANG (noi, kinh). Chi trinh bay, khong dung so. */
+#kNut{position:fixed;z-index:58;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;align-items:center;
+  transition:transform .4s var(--lo),opacity .25s}
+#kNut.an{transform:translateY(24px);opacity:0;pointer-events:none}
+@media(min-width:600px),(orientation:landscape) and (max-height:520px) and (min-width:560px){#kNut{bottom:calc(22px + env(safe-area-inset-bottom,0px));right:calc(22px + env(safe-area-inset-right,0px))}}
+#kNut button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--dgrn);padding:0;
+  background:var(--kinh);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--kvien);box-shadow:var(--ksang),var(--kbong)}
+#kNut svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#kNut #kLen{transition:transform .4s var(--lo),opacity .25s}
+#kNut #kLen.an{transform:scale(.4);opacity:0;pointer-events:none}
+/* che do chon bang de chup */
+html.chonChup .kChon{outline:2.5px dashed rgba(22,163,74,.75);outline-offset:3px;cursor:copy;position:relative;animation:kchon 1.4s ease-in-out infinite}
+html.chonChup .kChon::before{content:"";position:absolute;z-index:5;top:8px;right:8px;width:34px;height:34px;border-radius:50%;pointer-events:none;
+  background:#16A34A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 6px 14px -6px rgba(21,128,61,.7)}
+@keyframes kchon{50%{outline-color:rgba(22,163,74,.3)}}
+html.chonChup #kNut{opacity:0;pointer-events:none}
+#kSheet{position:fixed;z-index:95;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:14px;border-radius:22px;
+  background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--kvien);box-shadow:var(--ksang),0 18px 40px -14px rgba(19,32,51,.45);
+  transform:translateY(calc(100% + 30px));transition:transform .45s var(--lo)}
+#kSheet.hien{transform:none}
+#kSheet b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}
+#kSheet p{font-size:12.5px;color:var(--mut);margin:0 0 12px;line-height:1.45}
+#kSheet .hang{display:flex;gap:8px}
+#kSheet .hang button{flex:1;min-height:46px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+#kSheet .hang button.chinh{background:var(--dgrn);border-color:var(--dgrn);color:#fff}
+#kSheet .tien{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink);font-weight:600}
+#kSheet .tien i{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(22,163,74,.25);border-top-color:#16A34A;animation:kquay .8s linear infinite;flex:none}
+@keyframes kquay{to{transform:rotate(360deg)}}
+/* xem truoc anh vua chup */
+#kXem{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:rgba(19,32,51,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));animation:kgoi .25s var(--em)}
+#kXem .anh{flex:1;min-height:0;overflow:auto;border-radius:16px;background:#fff;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+#kXem .anh img{display:block;width:100%;height:auto}#kXem .anh img+img{border-top:3px dashed #cfdccb}
+#kXem .ghi{color:#fff;font-size:12px;opacity:.85;margin:8px 4px 0;text-align:center}
+#kXem .hang{display:flex;gap:8px;margin-top:10px;max-width:520px;width:100%;align-self:center}
+#kXem .hang button{flex:1;min-height:48px;border-radius:14px;font-size:14.5px;font-weight:700;cursor:pointer;border:0;background:rgba(255,255,255,.92);color:var(--ink)}
+#kXem .hang button.chinh{background:var(--dgrn);color:#fff}
+#chupIf{position:fixed;left:-30000px;top:0;width:1366px;height:1000px;border:0;opacity:0;pointer-events:none}
+</style>
+<script>
+/* ===== NUT CHUP HINH + LEN DAU TRANG. Chup = dung lai bang/trang o GIAO DIEN DAY DU (khung 1366px, nhu tren laptop) trong 1 khung an, du cot, du dong, roi xuat anh. Khong dung so. */
+(function () {
+  var R = document.documentElement; if (!R.classList.contains('kinh')) return;
+  var LIB = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js';
+  function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
+  function ngu(ms) { return new Promise(function (z) { setTimeout(z, ms); }); }
+  var SV = {cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', len: '<path d="M12 19V5M5 12l7-7 7 7"/>'};
+  var nut = el('<div id="kNut"><button type="button" id="kLen" class="an" aria-label="Về đầu trang" title="Về đầu trang"><svg viewBox="0 0 24 24">' + SV.len + '</svg></button>'
+    + '<button type="button" id="kCam" aria-label="Chụp hình" title="Chụp hình"><svg viewBox="0 0 24 24">' + SV.cam + '</svg></button></div>');
+  document.body.appendChild(nut);
+  var bLen = document.getElementById('kLen'), bCam = document.getElementById('kCam');
+  bLen.addEventListener('click', function () { try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } });
+  // cuon xuong: an bot cho rong man; cuon len / dung: hien lai. Nut len dau chi hien khi da xuong qua 1 man
+  var yTruoc = window.scrollY, henHien = 0;
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY; bLen.classList.toggle('an', y < window.innerHeight * 0.9);
+    if (y > yTruoc + 6 && y > 200) nut.classList.add('an'); else if (y < yTruoc - 6) nut.classList.remove('an');
+    yTruoc = y; clearTimeout(henHien); henHien = setTimeout(function () { nut.classList.remove('an'); }, 500);
+  }, {passive: true});
+  // ---- che do chon bang ----
+  var sheet = el('<div id="kSheet" role="dialog" aria-label="Chụp hình"></div>'); document.body.appendChild(sheet);
+  function tabNay() { var b = document.querySelector('#waNav button.on'); return b ? b.id.replace('btn', '').toLowerCase() : 'sk'; }
+  function oTab(doc, t) { var p = doc.getElementById('wa-' + t); return p ? [].filter.call(p.querySelectorAll('.cell'), function (c) { return !c.parentElement.closest('.cell'); }) : []; }
+  function khoa(c) { if (c.id) return '#' + c.id; var a = [].filter.call(c.classList, function (x) { return /^a-/.test(x); })[0]; if (a) return '.' + a; var h = c.querySelector('h2,.hd,.kx'); return 'h:' + (h ? h.textContent.trim().slice(0, 40) : ''); }
+  function thoatChon() { R.classList.remove('chonChup'); [].forEach.call(document.querySelectorAll('.kChon'), function (c) { c.classList.remove('kChon'); }); sheet.classList.remove('hien'); document.removeEventListener('click', bat, true); }
+  function bat(e) {
+    var c = e.target.closest && e.target.closest('.kChon'); if (!c) { if (!e.target.closest('#kSheet')) { e.preventDefault(); e.stopPropagation(); } return; }
+    e.preventDefault(); e.stopPropagation();
+    var ds = oTab(document, tabNay()); var i = {n: ds.indexOf(c), k: khoa(c)}; var ten = (c.querySelector('h2,.kx,.hd,b') || c).innerText.trim().split('\n')[0].slice(0, 60);
+    thoatChon(); chup(i, ten);
+  }
+  bCam.addEventListener('click', function () {
+    var ds = oTab(document, tabNay()).filter(function (c) { return c.offsetParent; });
+    ds.forEach(function (c) { c.classList.add('kChon'); }); R.classList.add('chonChup');
+    sheet.innerHTML = '<b>Chạm vào bảng muốn chụp</b><p>Ảnh ra ở giao diện đầy đủ như trên laptop: đủ cột, đủ dòng, không bị cắt.</p><div class="hang"><button type="button" class="chinh" data-k="ca">Chụp cả trang này</button><button type="button" data-k="huy">Hủy</button></div>';
+    sheet.classList.add('hien'); setTimeout(function () { document.addEventListener('click', bat, true); }, 0);
+  });
+  sheet.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'huy') thoatChon(); if (k === 'ca') { thoatChon(); chup(null, 'Cả trang'); } });
+  function tienDo(t) { sheet.innerHTML = '<div class="tien"><i></i><span>' + t + '</span></div>'; sheet.classList.add('hien'); }
+  // ---- chup: dung khung an 1366px (giao dien laptop), dong bo ST / thang / tab, cho so ve, roi xuat anh ----
+  var dangChup = false;
+  function taoKhung() { var f = document.createElement('iframe'); f.id = 'chupIf'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.src = location.pathname + '?kinh=0&chup=1'; document.body.appendChild(f); return f; }
+  function choKhung(f) { return new Promise(function (ok, loi) { var t = setTimeout(function () { loi(new Error('mở khung quá lâu')); }, 30000); f.onload = function () { clearTimeout(t); ok(f); }; }); }
+  function napThuVien(w) {
+    if (w.htmlToImage) return Promise.resolve();
+    return new Promise(function (ok, loi) { var s = w.document.createElement('script'); s.src = LIB; s.integrity = 'sha384-Tha/42qsYmpYmQ07pX+nJzkKumO0BzKJxK/uzVc7xyBQxVCUgQBhQIG8L7vXK+9C'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = function () { loi(new Error('chưa tải được công cụ chụp')); }; w.document.head.appendChild(s); });
+  }
+  async function choXong(w, t) {
+    var bd = Date.now(), lan = 0;
+    while (Date.now() - bd < 40000) {
+      await ngu(400);
+      var A = w.__APP, p = w.document.getElementById('wa-' + t);
+      var tai = !A || A.dang() > 0 || !p || /Đang tải|đang tải/.test(p.innerText.slice(0, 4000)) || (t === 'sk' && /Đang tải/.test((w.document.getElementById('scope') || {}).innerText || ''));
+      lan = tai ? 0 : lan + 1; if (lan >= 3) return true;
+    }
+    throw new Error('số tải quá lâu');
+  }
+  async function chup(i, ten) {
+    if (dangChup) return; dangChup = true; var f = null;
+    try {
+      tienDo('Đang dựng ' + (!i ? 'cả trang' : 'bảng') + ' ở giao diện đầy đủ…');
+      var t = tabNay(), th = document.getElementById('thang');
+      f = taoKhung(); await choKhung(f); var w = f.contentWindow, d = w.document;
+      for (var k = 0; k < 50 && !(w.__APP && w.traCuu && w.waShow); k++) await ngu(200);
+      // khung tu mo dung ST dang xem (kvw_q - chi doi khi bam Xem), chi can dong bo thang (DE_73 loi 4)
+      var th2 = d.getElementById('thang');
+      if (th && th2 && th2.value !== th.value) { th2.value = th.value; w.traCuu(); }
+      w.waShow(t);
+      await Promise.all([choXong(w, t), napThuVien(w)]);
+      var nc = d.getElementById('namCard'); if (nc && nc.classList.contains('gon') && (t === 'sk')) { nc.classList.remove('gon'); w.dispatchEvent(new w.Event('resize')); }
+      await ngu(1300);   // bieu do ve xong
+      tienDo('Đang xuất ảnh…');
+      var p = d.getElementById('wa-' + t), ds2 = oTab(d, t), dich = !i ? p : (ds2.filter(function (c) { return khoa(c) === i.k; })[0] || ds2[i.n]);
+      if (!dich) throw new Error('không tìm thấy bảng');
+      var st = d.createElement('style');
+      st.textContent = '#chupKhung .twrap,#chupKhung .tw{max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}#chupKhung th{position:static!important}#chupKhung #namMo,#chupKhung .xemHet,#chupKhung .topbar,#chupKhung .scope{display:none!important}#chupKhung .cell{box-shadow:none!important}';
+      d.head.appendChild(st);
+      var rong = Math.ceil(dich.getBoundingClientRect().width), sc = d.getElementById('scope'), bay = new Date();
+      var khung = d.createElement('div'); khung.id = 'chupKhung';
+      khung.style.cssText = 'width:' + (rong + 32) + 'px;padding:16px;background:#F1F5EF;box-sizing:border-box';
+      var dau = d.createElement('div');
+      dau.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-family:inherit';
+      dau.innerHTML = '<div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#16A34A,#0F6B33);display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>'
+        + '<div style="min-width:0;flex:1"><div style="font-size:15px;font-weight:800;color:#132033">Sức Khỏe STR · ' + (!i ? ({sk: 'Sức khỏe siêu thị', cb: 'Cảnh báo', ln: 'Lợi nhuận kế toán', t12: 'Thi đua'})[t] : esc(ten)) + '</div>'
+        + '<div style="font-size:12px;color:#5A6A78;font-weight:600">' + esc(((sc && sc.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 140)) + '</div></div>'
+        + '<div style="font-size:11.5px;color:#5A6A78;font-weight:600;white-space:nowrap;text-align:right;line-height:1.5">Chụp ' + bay.toTimeString().slice(0, 5) + ' ' + bay.toLocaleDateString('vi-VN') + '<br>' + esc((function () { var x = ((d.getElementById('appTT') || {}).innerText || '').trim(); return /^Tải xong|^Số lúc/.test(x) ? x : ((document.getElementById('appTT') || {}).innerText || '').trim(); })()) + '</div>';
+      khung.appendChild(dau);
+      var ch = d.createElement('div'); ch.style.cssText = 'width:' + rong + 'px'; dich.parentNode.insertBefore(khung, dich); ch.appendChild(dich); khung.appendChild(ch);
+      await ngu(400);
+      var W = khung.scrollWidth, H = khung.scrollHeight, pr = Math.min(2, Math.sqrt(1.6e7 / (W * H)));   // DE_73: iPhone ve toi da ~16,7 trieu diem
+      var o = {pixelRatio: pr, backgroundColor: '#F1F5EF', width: W, height: H, cacheBust: false};
+      var cv;
+      try { cv = await w.htmlToImage.toCanvas(khung, o); } catch (e1) { o.skipFonts = true; cv = await w.htmlToImage.toCanvas(khung, o); }
+      if (!cv || !cv.width) throw new Error('ảnh rỗng');
+      // anh qua cao (Zalo/LINE se thu nho lam mo chu) -> cat thanh nhieu phan, moi phan cao toi da 6000 diem
+      var MAX = 6000, so = Math.ceil(cv.height / MAX), phan = [];
+      for (var n = 0; n < so; n++) {
+        var h = Math.min(MAX, cv.height - n * MAX), c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = h;
+        c2.getContext('2d').drawImage(cv, 0, n * MAX, cv.width, h, 0, 0, cv.width, h);
+        phan.push(await new Promise(function (z) { c2.toBlob(z, 'image/png'); }));
+      }
+      if (phan.some(function (x) { return !x; })) throw new Error('ảnh rỗng');
+      sheet.classList.remove('hien'); xem(phan, ten);
+    } catch (e) {
+      sheet.classList.remove('hien'); var A = window.__APP; if (A && A.baoLoi) A.baoLoi('tim', 'Chưa chụp được: ' + (e && e.message || e));
+    } finally { if (f && f.parentNode) f.parentNode.removeChild(f); dangChup = false; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function xem(blobs, ten) {
+    var bay = new Date(), urls = blobs.map(function (b) { return URL.createObjectURL(b); });
+    var goc = 'SucKhoeSTR_' + (ten || 'bang').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) + '_' + [bay.getFullYear(), bay.getMonth() + 1, bay.getDate(), bay.getHours(), bay.getMinutes()].map(function (v) { return String(v).padStart(2, '0'); }).join('');
+    var tens = blobs.map(function (b, n) { return goc + (blobs.length > 1 ? '_phan' + (n + 1) : '') + '.png'; });
+    var files = []; try { files = blobs.map(function (b, n) { return new File([b], tens[n], {type: 'image/png'}); }); } catch (e) { files = []; }
+    var guiDuoc = !!(files.length && navigator.canShare && navigator.canShare({files: files}));
+    var x = el('<div id="kXem" role="dialog" aria-label="Ảnh vừa chụp"><div class="anh">' + urls.map(function () { return '<img alt="Ảnh vừa chụp">'; }).join('') + '</div>'
+      + '<div class="ghi">' + (blobs.length > 1 ? 'Bảng dài nên chia ' + blobs.length + ' ảnh cho rõ chữ. ' : '') + 'Chia sẻ để gửi thẳng qua Zalo, LINE…, hoặc Lưu ảnh vào máy' + '</div>'
+      + '<div class="hang"><button type="button" class="chinh" data-k="gui">Chia sẻ</button><button type="button" data-k="luu">Lưu ảnh</button><button type="button" data-k="dong">Đóng</button></div></div>');
+    [].forEach.call(x.querySelectorAll('img'), function (im, n) { im.src = urls[n]; }); document.body.appendChild(x);
+    function dong() { x.remove(); window.__kDong = null; setTimeout(function () { urls.forEach(function (u) { URL.revokeObjectURL(u); }); }, 1000); }
+    window.__kDong = dong;
+    function luu(vi) {
+      urls.forEach(function (u, n) { setTimeout(function () { var a = document.createElement('a'); a.href = u; a.download = tens[n]; document.body.appendChild(a); a.click(); a.remove(); }, n * 400); });
+      if (vi) { var A = window.__APP; if (A && A.baoLoi) A.baoLoi('tim', 'Máy này chưa cho chia sẻ ảnh thẳng từ app, em đã lưu ảnh vào máy, anh gửi từ Thư viện ảnh nhé'); }
+    }
+    x.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
+      if (k === 'dong') dong();
+      if (k === 'gui') {
+        if (guiDuoc) navigator.share({files: files, title: 'Sức Khỏe STR'}).catch(function (er) { if (er && er.name !== 'AbortError') luu(true); });
+        else luu(true);
+      }
+      if (k === 'luu') luu(false);
+    });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (R.classList.contains('chonChup')) thoatChon(); if (window.__kDong) window.__kDong(); } });
 })();
 </script>
 <style>table.boNganh>*>tr>:nth-child(2){display:none!important}</style>
