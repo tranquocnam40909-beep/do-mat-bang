@@ -2666,3 +2666,11 @@ html.kinh #cbTit .cbcnt[style*="--red"]::after{content:"";position:absolute;inse
   window.__doMay = doMay;
 })();
 </script>
+<style>table.boNganh>*>tr>:nth-child(2){display:none!important}</style>
+<script>
+/* 11/12 anh Nam: bang "San pham keo lo khu vuc" (LN ke toan) bo cot Nganh cho rong cho. Chi an cot, khong doi so. */
+(function () {
+  function quet() { var h = document.getElementById('wa-ln'); if (!h) return; [].forEach.call(h.querySelectorAll('table'), function (tb) { var r = tb.tHead && tb.tHead.rows[0]; if (!r || r.cells.length < 3 || tb.classList.contains('boNganh')) return; if (/^Sản phẩm$/.test(r.cells[0].textContent.trim()) && /^Ngành$/.test(r.cells[1].textContent.trim())) tb.classList.add('boNganh'); }); }
+  quet(); var h = document.getElementById('wa-ln'); if (h && window.MutationObserver) new MutationObserver(function () { quet(); }).observe(h, {childList: true, subtree: true});
+})();
+</script>
