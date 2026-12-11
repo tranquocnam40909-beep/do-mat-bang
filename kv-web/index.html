@@ -2485,3 +2485,160 @@ tr.anBot{display:none!important}
   window.waShow(tab); window.scrollTo(0, 0);
 })();
 </script>
+<style id="app-kinh">
+/* ===== 11/12 anh Nam: LOP KINH (glass kieu iOS) + CHUYEN DONG. Chi trinh bay, khong dung so. Tat bang ?kinh=0.
+   Kinh that (lam nhoe nen) chi o cac thanh noi: thanh tab, thanh dau thu gon, goi y ST, thong bao.
+   The so: trong nhe tren nen chuyen mau (khong lam nhoe -> khong ton may). Bang so giu trang dac. */
+html.kinh{--kinh:rgba(255,255,255,.7);--kvien:rgba(255,255,255,.72);--kbong:0 10px 30px -12px rgba(19,32,51,.32),0 2px 6px rgba(19,32,51,.06);--ksang:inset 0 1px 0 rgba(255,255,255,.95);
+  --lo:cubic-bezier(.3,1.35,.45,1);--em:cubic-bezier(.2,.8,.2,1);background:#E9F2E7}
+html.kinh body{background:transparent}
+#kinhNen{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 45% at 8% 4%,rgba(134,239,172,.55),transparent 70%),radial-gradient(55% 40% at 100% 28%,rgba(94,234,212,.32),transparent 70%),
+  radial-gradient(70% 50% at 20% 100%,rgba(190,242,100,.28),transparent 70%),radial-gradient(50% 40% at 95% 95%,rgba(74,222,128,.25),transparent 70%),linear-gradient(180deg,#EEF6EC,#E6F0E5)}
+/* the: trong nhe, vien sang, khong blur */
+html.kinh .cell:not(.dthero):not(.canh):not(.canh2){background:rgba(255,255,255,.74);border-color:var(--kvien);box-shadow:var(--ksang),0 1px 2px rgba(19,32,51,.04),0 12px 30px -18px rgba(19,32,51,.28)}
+html.kinh .topbar,html.kinh .dthero{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 30px -16px rgba(15,107,51,.7)}
+/* thanh tab: kinh noi (dien thoai: vien thuoc noi cach day 10px) */
+html.kinh #waNav{background:var(--kinh);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--kvien);box-shadow:var(--ksang),var(--kbong)}
+@media(max-width:559px),(max-width:599px) and (min-height:521px),(max-width:599px) and (orientation:portrait){html.kinh #waNav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:26px}}
+html.kinh #waNav button{position:relative;z-index:1}
+html.kinh.coVien #waNav button.on{background:transparent!important}
+#kinhVien{position:absolute;left:0;top:0;z-index:0;width:0;height:0;border-radius:18px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(240,250,243,.96),rgba(220,243,228,.92));border:1px solid rgba(22,163,74,.16);box-shadow:inset 0 1px 0 #fff,0 6px 16px -6px rgba(21,128,61,.45);
+  transition:transform .5s var(--lo),width .5s var(--lo),height .5s var(--lo)}
+#kinhVien.tuc{transition:none}
+html.kinh #waNav button.nay svg{animation:knay .55s var(--lo)}
+@keyframes knay{0%{transform:scale(1)}35%{transform:scale(1.25) translateY(-2px)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+/* thanh dau thu gon: hien khi cuon qua dau app (kieu tieu de lon iOS) */
+#kinhDau{position:fixed;z-index:59;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;align-items:center;gap:9px;padding:8px 12px 8px 8px;border-radius:18px;cursor:pointer;
+  background:var(--kinh);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--kvien);box-shadow:var(--ksang),var(--kbong);
+  transform:translateY(calc(-100% - 20px));opacity:0;transition:transform .45s var(--lo),opacity .25s;pointer-events:none}
+#kinhDau.hien{transform:none;opacity:1;pointer-events:auto}
+#kinhDau .lg{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#16A34A,#0F6B33);display:grid;place-items:center;flex:none}
+#kinhDau .lg svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#kinhDau .tn{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#kinhDau .tn span{font-weight:600;color:var(--mut)}
+#kinhDau .tt{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+#kinhDau .tt i{width:8px;height:8px;border-radius:50%;background:var(--grn)}
+#kinhDau .tt.tai i{background:#F59E0B;animation:nhip 1s ease-in-out infinite}
+#kinhDau .tt .n{display:none}
+@media(max-width:400px){#kinhDau .tt .l{display:none}#kinhDau .tt .n{display:inline}}
+@media(min-width:600px),(orientation:landscape) and (max-height:520px) and (min-width:560px){#kinhDau{left:calc(var(--rail) + 36px + env(safe-area-inset-left,0px));right:20px;max-width:1480px}}
+html.kinh.dauHien #appToast{top:calc(66px + env(safe-area-inset-top,0px))}
+/* goi y sieu thi + thong bao: kinh */
+html.kinh #appGoiY{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border:1px solid var(--kvien);box-shadow:var(--ksang),0 22px 44px -18px rgba(0,0,0,.45);animation:kgoi .22s var(--em)}
+html.kinh #appGoiY button{background:transparent;border-bottom-color:rgba(19,32,51,.07)}
+html.kinh #appGoiY button:hover,html.kinh #appGoiY button:active{background:rgba(22,163,74,.1)}
+@keyframes kgoi{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+html.kinh #appToast{background:rgba(19,32,51,.74);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.14);
+  transform:translateX(-50%) translateY(-10px) scale(.96);transition:opacity .2s,transform .45s var(--lo),top .3s}
+html.kinh #appToast.hien{transform:translateX(-50%)}
+/* o tim + nut chip: kinh nhe, co vien sang */
+html.kinh .search-row input{box-shadow:inset 0 1px 2px rgba(19,32,51,.08);transition:box-shadow .25s}
+html.kinh .search-row input:focus{outline:0;box-shadow:0 0 0 4px rgba(255,255,255,.38)}
+html.kinh #appChips button{box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+html.kinh .nhChon button,html.kinh .tcChon button,html.kinh .xemHet,html.kinh #namMo{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.9);box-shadow:var(--ksang),0 1px 3px rgba(19,32,51,.08)}
+html.kinh #t12Bang.the thead th{background:rgba(255,255,255,.62)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:var(--ksang),0 1px 3px rgba(19,32,51,.08)}
+html.kinh .frChon{background:rgba(19,32,51,.06);box-shadow:inset 0 1px 2px rgba(19,32,51,.06)}
+html.kinh .nhChon button.on,html.kinh .tcChon button.on,html.kinh .frChon button.on{background:var(--dgrn);border-color:var(--dgrn);box-shadow:0 4px 12px -4px rgba(21,128,61,.55)}
+/* cham: nut co lai roi bung ra */
+html.kinh button:not(#appGoiY button),html.kinh #t12Bang.the thead th{transition:transform .2s var(--lo),background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+html.kinh button:not(#appGoiY button):active,html.kinh #t12Bang.the thead th:active{transform:scale(.94)}
+/* chuyen tab: trang moi hien mo dan + truot len; cac the hien lan luot */
+html.kinh .kvao{animation:kvao .32s var(--em) backwards}
+html.kinh .kvao .bento>*,html.kinh .kvao>.cell,html.kinh .kvao>.cbg2>*,html.kinh .kvao .tdg>*{animation:kvao .42s var(--em) backwards}
+html.kinh .kvao .bento>:nth-child(2),html.kinh .kvao>.cell:nth-child(2),html.kinh .kvao .tdg>:nth-child(2){animation-delay:.04s}
+html.kinh .kvao .bento>:nth-child(3),html.kinh .kvao>.cell:nth-child(3),html.kinh .kvao .tdg>:nth-child(3){animation-delay:.08s}
+html.kinh .kvao .bento>:nth-child(4),html.kinh .kvao>.cell:nth-child(4){animation-delay:.12s}
+html.kinh .kvao .bento>:nth-child(5){animation-delay:.16s}html.kinh .kvao .bento>:nth-child(6){animation-delay:.2s}html.kinh .kvao .bento>:nth-child(n+7){animation-delay:.24s}
+@keyframes kvao{from{opacity:0;transform:translateY(10px)}}
+/* dang tai: chu anh sang chay + khung xam lap lanh thay cho chu tron */
+html.kinh .kdt:not(.cell):not(tbody):not(tr){background:linear-gradient(100deg,var(--mut) 0 38%,var(--grn) 50%,var(--mut) 62% 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:kchu 1.6s linear infinite}
+html.kinh div.kdt:not(#scope)::after,html.kinh td.kdt::after{content:"";display:block;height:52px;margin:10px auto 2px;max-width:560px;border-radius:12px;
+  background:linear-gradient(90deg,rgba(214,226,210,.55) 25%,rgba(255,255,255,.95) 50%,rgba(214,226,210,.55) 75%);background-size:200% 100%;animation:sang 1.2s linear infinite;-webkit-text-fill-color:initial}
+@keyframes kchu{from{background-position:100% 0}to{background-position:-150% 0}}
+/* thanh tien do thi dua: chay tu 0 len dung % */
+html.kinh .bar>i{transform-origin:left center;animation:kday 1s var(--em) .12s backwards}
+@keyframes kday{from{transform:scaleX(0)}}
+/* nhan "N nghiem trong" o Canh bao: vong do loang ra nhu nhip tho (chi 1 cho, khong lam roi bang) */
+html.kinh #cbTit .cbcnt[style*="--red"]{position:relative}
+html.kinh #cbTit .cbcnt[style*="--red"]::after{content:"";position:absolute;inset:-1px;border-radius:999px;border:2px solid rgba(220,38,38,.55);pointer-events:none;opacity:0;animation:kvong 2.2s ease-out .4s 4}
+@keyframes kvong{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.3,1.6);opacity:0}}
+/* may khong ho tro lam nhoe: nen duc nhu cu */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.kinh #waNav,html.kinh #kinhDau{background:rgba(255,255,255,.97)}html.kinh #appGoiY{background:#fff}html.kinh #appToast{background:#132033}}
+/* may bat "giam chuyen dong": tat het chuyen dong cua lop nay */
+@media (prefers-reduced-motion:reduce){
+  html.kinh *,html.kinh *::before,html.kinh *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  html.kinh .kdt:not(.cell){color:var(--mut)!important;-webkit-text-fill-color:currentColor;background:none}}
+</style>
+<script>
+/* ===== LOP KINH + CHUYEN DONG: chi trinh bay, khong dung so */
+(function () {
+  if (/[?&]kinh=0\b/.test(location.search)) return;
+  var R = document.documentElement; R.classList.add('kinh');
+  function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
+  document.body.insertBefore(el('<div id="kinhNen" aria-hidden="true"></div>'), document.body.firstChild);
+  // 1) vien sang truot theo tab dang chon
+  var nav = document.getElementById('waNav'), vien = null;
+  function dat(tuc) {
+    if (!nav || !vien) return; var b = nav.querySelector('button.on');
+    if (!b || !b.offsetWidth) { vien.style.width = '0'; return; }
+    if (tuc) vien.classList.add('tuc');
+    vien.style.width = b.offsetWidth + 'px'; vien.style.height = b.offsetHeight + 'px';
+    vien.style.transform = 'translate(' + b.offsetLeft + 'px,' + b.offsetTop + 'px)';
+    if (tuc) { void vien.offsetWidth; vien.classList.remove('tuc'); }
+    R.classList.add('coVien');
+  }
+  if (nav) {
+    vien = el('<i id="kinhVien" aria-hidden="true"></i>'); nav.insertBefore(vien, nav.firstChild);
+    dat(true);
+    if (window.ResizeObserver) new ResizeObserver(function () { dat(true); }).observe(nav); else window.addEventListener('resize', function () { dat(true); });
+  }
+  // 2) chuyen tab: hieu ung vao + icon nay + vien truot
+  var TEN = {sk: 'Sức khỏe', cb: 'Cảnh báo', ln: 'LN kế toán', t12: 'Thi đua', t11: 'Thi đua T11'}, tabNay = null, hv = 0;
+  var ws = window.waShow;
+  if (ws) window.waShow = function (t) {
+    var r = ws.apply(this, arguments);
+    var p = document.getElementById('wa-' + t);
+    if (p && t !== tabNay) {
+      [].forEach.call(document.querySelectorAll('.kvao'), function (x) { x.classList.remove('kvao'); });   // DE_70: chuyen tab nhanh khong de sot class
+      p.classList.remove('kvao'); void p.offsetWidth; p.classList.add('kvao');
+      clearTimeout(hv); hv = setTimeout(function () { p.classList.remove('kvao'); }, 900);
+      var b = nav && nav.querySelector('button.on');
+      if (b && tabNay) { b.classList.remove('nay'); void b.offsetWidth; b.classList.add('nay'); setTimeout(function () { b.classList.remove('nay'); }, 600); }
+    }
+    tabNay = t; dat(false); var dt = document.getElementById('kdTab'); if (dt) dt.textContent = TEN[t] || ''; return r;
+  };
+  var on0 = nav && nav.querySelector('button.on'); if (on0) { var m0 = (on0.id || '').replace('btn', '').toLowerCase(); tabNay = m0; }
+  // 3) thanh dau thu gon khi cuon qua dau app
+  var head = document.getElementById('appHead'), tt = document.getElementById('appTT');
+  var dau = el('<div id="kinhDau" role="button" aria-label="Lên đầu trang"><div class="lg"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>'
+    + '<div class="tn">Sức Khỏe STR <span>· <span id="kdTab">' + (TEN[tabNay] || '') + '</span></span></div><div class="tt" id="kdTT"><i></i><span></span></div></div>');
+  document.body.appendChild(dau);
+  var kdTT = document.getElementById('kdTT');
+  function chep() { if (tt && kdTT) { kdTT.className = tt.className; kdTT.lastChild.innerHTML = tt.lastChild.innerHTML; } }
+  chep(); if (tt && window.MutationObserver) new MutationObserver(chep).observe(tt, {childList: true, subtree: true, characterData: true, attributes: true});
+  dau.addEventListener('click', function () { try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } });
+  function hienDau(h) { dau.classList.toggle('hien', h); R.classList.toggle('dauHien', h); }
+  if (head && window.IntersectionObserver) new IntersectionObserver(function (x) { var e = x[0]; hienDau(!e.isIntersecting && e.boundingClientRect.top < 0); }).observe(head);
+  // 4) dang tai: chu "Dang tai..." doi sang anh sang chay + khung lap lanh
+  var RE = /^\s*(⏳\s*)?đang tải/i, DAU = [];
+  function chu(e) { var t = e.textContent || ''; try { t = t.normalize('NFC'); } catch (x) {} return t; }
+  function xet(root) {
+    if (!root || root.nodeType !== 1 || root.id === 'kinhDau' || root.closest && root.closest('#kinhDau,#appHead,#waNav')) return;
+    if ((root.textContent || '').length > 160) return;   // DE_70: do do dai truoc, khoi lon (bang) bo qua ngay
+    var t = chu(root); if (t.length > 120 || !RE.test(t)) return;
+    var e = root; while (e.children.length === 1 && chu(e.firstElementChild).trim() === t.trim()) e = e.firstElementChild;
+    if (!e.classList.contains('kdt')) { e.classList.add('kdt'); DAU.push(e); }
+  }
+  function don() { DAU = DAU.filter(function (e) { if (e.isConnected && RE.test(chu(e))) return true; e.classList.remove('kdt'); return false; }); }
+  var cho = [], hen = 0;
+  function lam() { hen = 0; var c = cho; cho = []; don(); c.forEach(xet); }
+  if (window.MutationObserver) new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t.nodeType === 3) t = t.parentNode; if (t && cho.indexOf(t) < 0) cho.push(t); }
+    if (!hen) hen = requestAnimationFrame(lam);
+  }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  ['scope', 'cbBody', 'vhBody', 'nhBody', 'frBody'].forEach(function (i) { var e = document.getElementById(i); if (e) { xet(e); [].forEach.call(e.children, xet); } });
+})();
+</script>
