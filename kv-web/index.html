@@ -2031,6 +2031,7 @@ th{letter-spacing:.25px}
 
 /* 10/12 anh Nam: app khong zoom ca trang (ke ca thanh dock) khi chum 2 ngon / cham 2 lan / cham o go (iOS tu zoom o chu < 16px) */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*,*::before,*::after{touch-action:pan-x pan-y}   /* 11/12: ca trong bang/khung cuon rieng (touch-action khong truyen qua khung cuon) */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 /* 10/12 anh Nam: tab CANH BAO toi uu man hep */
 #wa-cb .cbg2>*,#wa-cb .cbc2>*{min-width:0}
@@ -2365,6 +2366,8 @@ tr.anBot{display:none!important}
   }
   // 10/12 anh Nam: iOS bo qua user-scalable=no -> chan cu chum 2 ngon tren Safari (gesture*); cham 2 lan da chan bang touch-action
   ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, {passive: false}); });
+  // 11/12 anh Nam (Samsung Internet van zoom duoc): lop 3 - hai ngon tro len cham man thi chan luon cu dong cua trinh duyet (khong anh huong vuot 1 ngon)
+  ['touchstart', 'touchmove'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false}); });
   // 10/12 anh Nam "load rat cham": xong man dau -> tai ngam so cac tab khac vao may (mo tab la co ngay)
   var ngam = false;
   A.nghe.push(function (n) { if (n || ngam) return; ngam = true; setTimeout(function () {
