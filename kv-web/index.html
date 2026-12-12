@@ -1936,6 +1936,12 @@ body{padding:10px 12px calc(92px + env(safe-area-inset-bottom,0px));-webkit-text
 .cell select{min-height:40px}#namMo{min-height:44px}   /* o cham >= 40px (thu cam ung 10/12) */
 #appChips button.on{background:#fff;color:var(--dgrn);border-color:#fff}
 #appChips .nh{font-size:11.5px;color:rgba(255,255,255,.8);align-self:center;margin-right:2px}
+#appChips button.cg{position:relative;overflow:visible}
+#appChips .x{position:absolute;top:-7px;right:-6px;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:20px;text-align:center;background:linear-gradient(160deg,rgba(255,120,110,.92) 0%,rgba(229,51,42,.82) 55%,rgba(170,20,15,.88) 100%);-webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%);border:1px solid rgba(255,255,255,.75);text-shadow:0 1px 1px rgba(120,0,0,.5);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -2px 3px rgba(120,0,0,.35),0 2px 6px rgba(150,10,5,.45)}
+#appChips .x::after{content:'';position:absolute;left:3px;right:3px;top:1px;height:45%;border-radius:50% 50% 45% 45%;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+#appChips .x::before{content:'';position:absolute;inset:-3px -5px -5px -8px}   /* vung bam ~33x28px, nhin 20px; khong lan o ben canh / o tra cuu phia tren (DE_87) */
+#appChips .x:hover{filter:brightness(1.08) saturate(1.15)}
+#appChips{padding-top:4px;gap:14px 14px}
 .scope{margin:6px 2px 12px;font-size:15px}
 /* the, bang, so */
 .cell{border-radius:var(--r);border-color:var(--line);box-shadow:var(--sh);padding:16px}
@@ -2237,12 +2243,13 @@ tr.anBot{display:none!important}
   function gan() { try { return JSON.parse(doc('kvw_gan') || '[]').filter(function (x) { return /^\d{3,7}$/.test(x); }); } catch (e) { return []; } }
   function veChips() {
     var v = q.value.trim(), L = gan(), h = '<span class="nh">Xem nhanh</span><button data-q="' + USER_ALL + '"' + (v === USER_ALL ? ' class="on"' : '') + '>Cả khu vực</button>';
-    L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + (v === x ? ' class="on"' : '') + '>' + esc2(x) + (tenST(x) ? ' · ' + esc2(tenST(x).slice(0, 16)) : '') + '</button>'; });
+    L.forEach(function (x) { h += '<button data-q="' + esc2(x) + '"' + ' class="cg' + (v === x ? ' on' : '') + '">' + esc2(x) + (tenST(x) ? ' · ' + esc2(tenST(x).slice(0, 16)) : '') + '<span class="x" data-x="' + esc2(x) + '" aria-hidden="true" title="Bỏ khỏi Xem nhanh">✕</span></button>'; });
     chips.innerHTML = h;
   }
   // doi thang o Suc khoe -> tu tra cuu (web phai bam them TRA CUU). Listener cua web cho the Canh bao van chay nhu cu.
   var sth = document.getElementById('thang'); if (sth) sth.addEventListener('change', function () { if (q.value.trim()) window.traCuu(); });
-  chips.addEventListener('click', function (e) { var b = e.target.closest('button[data-q]'); if (!b) return; q.value = b.getAttribute('data-q'); window.traCuu(); });
+  // DE_87: bam X bo o khoi kvw_gan; bo o dang xem -> ve Ca khu vuc (khong bi traCuu them lai)
+  chips.addEventListener('click', function (e) { var xx = e.target.closest('[data-x]'); if (xx) { e.stopPropagation(); var m = xx.getAttribute('data-x'); luu('kvw_gan', JSON.stringify(gan().filter(function (x) { return x !== m; }))); if (m === q.value.trim() || m === doc('kvw_q')) { q.value = USER_ALL; window.traCuu(); } else veChips(); return; } var b = e.target.closest('button[data-q]'); if (!b) return; q.value = b.getAttribute('data-q'); window.traCuu(); });
   var tc = window.traCuu;
   window.traCuu = function () {
     var v = q.value.trim();
