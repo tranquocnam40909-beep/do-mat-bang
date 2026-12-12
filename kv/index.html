@@ -2185,6 +2185,13 @@ tr.anBot{display:none!important}
 /* 10/12 anh Nam: bang FRESH man hep -> chon nhom chi so, khong vuot ngang */
 .frChon{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:2px 0 10px;background:var(--thead,#eef3ec);border-radius:12px;padding:4px}
 #frCard.gon .frChon{display:grid}
+#frCard.mot:not(.gon) #frTable tbody td:nth-child(4),#frCard.mot:not(.gon) #frTable tbody td:nth-child(7){white-space:nowrap}
+#frCard.mot:not(.gon) #frTable td .pcs{display:inline;margin-left:4px}   /* 12/12: MoM 1 dong */
+#frTable .mbr{display:block;height:0;overflow:hidden}#frCard.mot:not(.gon) #frTable .mbr{display:inline;height:auto}
+/* 12/12 anh Nam: bang dan ra cho thoang (padding 6px thay 4px), ten nganh dai thi cat '...' (giu ten day du khi re chuot / cham giu) */
+#frCard.mot:not(.gon) #frTable th,#frCard.mot:not(.gon) #frTable td{padding-left:6px!important;padding-right:6px!important}
+#frCard.mot:not(.gon) #frTable thead th{white-space:nowrap}
+#frCard.mot:not(.gon) #frTable tbody td:first-child:not([colspan]){max-width:var(--frTen,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .frChon button{border:0;background:transparent;color:var(--ink);border-radius:9px;padding:6px 4px;min-height:40px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frChon button.on{background:var(--dgrn);border-color:var(--dgrn);color:#fff}
 #frCard.gon #frTable thead tr:first-child th:not(:first-child){display:none}
@@ -2389,13 +2396,24 @@ tr.anBot{display:none!important}
   var frC = document.getElementById('frCard'), frT = document.getElementById('frTable');
   if (frC && frT && frT.tHead && frT.tHead.rows.length > 1) {
     var g = []; [].forEach.call(frT.tHead.rows[0].cells, function (th, i) { if (i) for (var k = 0; k < (th.colSpan || 1); k++) g.push(th.textContent.trim()); });
-    [].forEach.call(frT.tHead.rows[1].cells, function (th, i) { th.setAttribute('data-g', g[i] || ''); });
+    [].forEach.call(frT.tHead.rows[1].cells, function (th, i) { th.setAttribute('data-g', g[i] || ''); if (th.textContent.trim() === 'tỷ trọng') th.textContent = 'Tỷ trọng'; var br = th.querySelector('br'); if (br) br.outerHTML = '<span class="mbr"> </span>'; });   // 12/12 anh Nam: viet hoa T; 'MoM (Trieu)' 1 dong khi bang du ngang
     var NHOM = [['dt', 'Doanh thu'], ['sl', 'Sản lượng'], ['tl', 'Tỷ lệ %'], ['mom', 'MoM tỷ lệ']], fv = doc('kvw_fr'); if (!/^(dt|sl|tl|mom)$/.test(fv || '')) fv = 'dt';
     var frB = el('<div class="frChon">' + NHOM.map(function (x) { return '<button type="button" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>');
     var frW = frC.querySelector('.twrap'); frC.insertBefore(frB, frW);
     var datFr = function () { frC.setAttribute('data-v', fv); [].forEach.call(frB.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === fv); b.setAttribute('aria-pressed', b.getAttribute('data-v') === fv ? 'true' : 'false'); }); };
     frB.addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; fv = b.getAttribute('data-v'); luu('kvw_fr', fv); datFr(); rongBang(); });
-    var vuaFr = function () { if (!frW.clientWidth) return; frC.classList.remove('gon'); var hep = frW.scrollWidth > frW.clientWidth + 8; frC.classList.toggle('gon', hep); rongBang(); };
+    // 12/12 anh Nam: cot MoM (Trieu / KG) du ngang thi so + (%) tren 1 dong (.mot); khong du -> 2 dong nhu cu; hep nua -> che do chon nhom (.gon)
+    var vuaFr = function () { if (!frW.clientWidth) return; frC.classList.remove('gon'); frC.style.removeProperty('--frTen'); frC.classList.add('mot');
+      [].forEach.call(frT.tBodies[0] ? frT.tBodies[0].rows : [], function (r) { var c = r.cells[0], d0 = c && c.getAttribute('data-ten'); if (d0 && c.textContent !== d0) c.textContent = d0; });   // DE_90: tra ten day du truoc khi do
+      var tran = function () { return frW.scrollWidth > frW.clientWidth + 8; };
+      var c0 = frT.tBodies[0] && frT.tBodies[0].rows[0] && frT.tBodies[0].rows[0].cells[0], du = frW.scrollWidth - frW.clientWidth;
+      if (du > 0 && c0) { var ten = c0.getBoundingClientRect().width - du - 1; if (ten >= 96) frC.style.setProperty('--frTen', Math.floor(ten) + 'px'); }   // cot ten nganh lay phan con lai: man rong du ten, man vua thi cat '...'
+      if (tran()) { frC.classList.remove('mot'); frC.style.removeProperty('--frTen'); frC.classList.toggle('gon', tran()); }
+      // ten nganh: luu ten day du (re chuot thay); man vua bi cat -> viet tat 'Thuy Hai San' = 'Thuy HS' de 2 dong Thuy san khong cung ra 'Thuy Hai San ...'
+      var cat = frC.classList.contains('mot') && !!frC.style.getPropertyValue('--frTen');
+      [].forEach.call(frT.tBodies[0] ? frT.tBodies[0].rows : [], function (r) { var c = r.cells[0]; if (!c || c.children.length || c.colSpan > 1) return; if (!c.getAttribute('data-ten')) c.setAttribute('data-ten', c.textContent.trim());
+        var day = c.getAttribute('data-ten'); c.title = day; var hien = cat ? day.replace(/Thủy Hải Sản/g, 'Thủy HS') : day; if (c.textContent !== hien) c.textContent = hien; });
+      rongBang(); };
     datFr(); A.nghe.push(function () { setTimeout(vuaFr, 320); }); window.addEventListener('resize', vuaFr);
     if (window.MutationObserver) new MutationObserver(function () { setTimeout(vuaFr, 0); }).observe(document.getElementById('frBody'), {childList: true});
   }
