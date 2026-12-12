@@ -2192,6 +2192,10 @@ tr.anBot{display:none!important}
 #frCard.mot:not(.gon) #frTable th,#frCard.mot:not(.gon) #frTable td{padding-left:6px!important;padding-right:6px!important}
 #frCard.mot:not(.gon) #frTable thead th{white-space:nowrap}
 #frCard.mot:not(.gon) #frTable tbody td:first-child:not([colspan]){max-width:var(--frTen,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 12/12 anh Nam (dien thoai): tieu de 'MoM (Trieu)' 1 dong, ten nganh 1 dong (viet tat Thuy HS, thieu cho thi '...') */
+#frCard.gon[data-v=dt] #frTable thead th,#frCard.gon[data-v=sl] #frTable thead th{white-space:nowrap}
+#frCard.gon[data-v=dt] #frTable .mbr,#frCard.gon[data-v=sl] #frTable .mbr{display:inline;height:auto}
+#frCard.gon:not(.tenx) #frTable tbody td:first-child:not([colspan]){white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;max-width:var(--frTen,260px)}
 .frChon button{border:0;background:transparent;color:var(--ink);border-radius:9px;padding:6px 4px;min-height:40px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frChon button.on{background:var(--dgrn);border-color:var(--dgrn);color:#fff}
 #frCard.gon #frTable thead tr:first-child th:not(:first-child){display:none}
@@ -2401,16 +2405,18 @@ tr.anBot{display:none!important}
     var frB = el('<div class="frChon">' + NHOM.map(function (x) { return '<button type="button" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>');
     var frW = frC.querySelector('.twrap'); frC.insertBefore(frB, frW);
     var datFr = function () { frC.setAttribute('data-v', fv); [].forEach.call(frB.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === fv); b.setAttribute('aria-pressed', b.getAttribute('data-v') === fv ? 'true' : 'false'); }); };
-    frB.addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; fv = b.getAttribute('data-v'); luu('kvw_fr', fv); datFr(); rongBang(); });
+    frB.addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; fv = b.getAttribute('data-v'); luu('kvw_fr', fv); datFr(); vuaFr(); });   // doi nhom -> do lai cot ten
     // 12/12 anh Nam: cot MoM (Trieu / KG) du ngang thi so + (%) tren 1 dong (.mot); khong du -> 2 dong nhu cu; hep nua -> che do chon nhom (.gon)
-    var vuaFr = function () { if (!frW.clientWidth) return; frC.classList.remove('gon'); frC.style.removeProperty('--frTen'); frC.classList.add('mot');
+    var vuaFr = function () { if (!frW.clientWidth) return; frC.classList.remove('gon'); frC.style.removeProperty('--frTen'); frC.classList.remove('tenx'); frC.classList.add('mot');
       [].forEach.call(frT.tBodies[0] ? frT.tBodies[0].rows : [], function (r) { var c = r.cells[0], d0 = c && c.getAttribute('data-ten'); if (d0 && c.textContent !== d0) c.textContent = d0; });   // DE_90: tra ten day du truoc khi do
       var tran = function () { return frW.scrollWidth > frW.clientWidth + 8; };
       var c0 = frT.tBodies[0] && frT.tBodies[0].rows[0] && frT.tBodies[0].rows[0].cells[0], du = frW.scrollWidth - frW.clientWidth;
       if (du > 0 && c0) { var ten = c0.getBoundingClientRect().width - du - 1; if (ten >= 96) frC.style.setProperty('--frTen', Math.floor(ten) + 'px'); }   // cot ten nganh lay phan con lai: man rong du ten, man vua thi cat '...'
       if (tran()) { frC.classList.remove('mot'); frC.style.removeProperty('--frTen'); frC.classList.toggle('gon', tran()); }
+      if (frC.classList.contains('gon') && c0) { var du2 = frW.scrollWidth - frW.clientWidth; if (du2 > 0) { var t2 = Math.floor(c0.getBoundingClientRect().width - du2 - 1);
+        if (t2 >= 112) frC.style.setProperty('--frTen', t2 + 'px'); else frC.classList.add('tenx'); } }   // dien thoai: ten 1 dong neu cot ten con >= 112px (cat '...'), hep hon thi cho xuong dong nhu cu (cat qua nhieu kho doc)
       // ten nganh: luu ten day du (re chuot thay); man vua bi cat -> viet tat 'Thuy Hai San' = 'Thuy HS' de 2 dong Thuy san khong cung ra 'Thuy Hai San ...'
-      var cat = frC.classList.contains('mot') && !!frC.style.getPropertyValue('--frTen');
+      var cat = !!frC.style.getPropertyValue('--frTen') || frC.classList.contains('tenx');
       [].forEach.call(frT.tBodies[0] ? frT.tBodies[0].rows : [], function (r) { var c = r.cells[0]; if (!c || c.children.length || c.colSpan > 1) return; if (!c.getAttribute('data-ten')) c.setAttribute('data-ten', c.textContent.trim());
         var day = c.getAttribute('data-ten'); c.title = day; var hien = cat ? day.replace(/Thủy Hải Sản/g, 'Thủy HS') : day; if (c.textContent !== hien) c.textContent = hien; });
       rongBang(); };
