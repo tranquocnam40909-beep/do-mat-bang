@@ -1977,8 +1977,16 @@ th{letter-spacing:.25px}
 /* 10/12 anh Nam "bo cuc du thong minh: ngang/doc, dung/nam, vuong/chu nhat":
    (1) Toan canh nam GON mac dinh: chi hang o so (dien thoai vuot ngang), bam moi mo bieu do + bang 12 thang -> so thang len dau, het nhay trang
    (2) man thap (dien thoai nam ngang): dau trang + o tra cuu gon lai */
-#namCard.gon .nmg,#namCard.gon>.twrap,#namCard.gon #namCap{display:none}
-#namCard.gon .nmk{margin-bottom:0}
+/* 12/12 anh Nam "thu gon / xem bieu do khong muot, kem thong minh": bieu do + bang 12 thang nam trong #namThan, mo/dong TRUOT (grid 0fr<->1fr),
+   bieu do ve san dung kich thuoc ngay ca khi gon (khong display:none -> het khung trang roi bieu do moi bung ra) */
+#namThan{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .26s ease .04s}
+#namThan>div{min-height:0;overflow:hidden}   /* .twrap tu cuon ngang + dinh dau cot rieng nen khung nay giu hidden luon */
+#namCard.gon #namThan{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .16s ease,visibility 0s linear .3s}
+#namMo .mui,#namDong .mui{display:inline-block;transition:transform .3s ease}
+#namCard:not(.gon) #namMo .mui{transform:rotate(180deg)}
+#namDong{margin-top:12px;width:100%;min-height:44px;border:1px dashed #cfdccb;background:var(--thead);color:var(--dgrn);font-weight:700;font-size:13px;padding:10px;border-radius:12px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#namThan,#namMo .mui{transition:none!important}}
+#namCard .nmk{margin-bottom:0}#namThan>div>.nmg{margin-top:12px}#namCard.cho #namDong{visibility:hidden}   /* khoang cach nam trong khung truot -> nut khong giat 12px khi mo/dong */
 #namMo{margin-top:10px;width:100%;border:1px dashed #cfdccb;background:var(--thead);color:var(--dgrn);font-weight:700;font-size:13px;padding:10px;border-radius:12px;cursor:pointer}
 /* DE_56: hang o vuot theo BE RONG THE (container query), khong theo be rong man -> khop ca khi co thanh tab trai / zoom 125% */
 #namCard{container-type:inline-size}
@@ -2341,10 +2349,27 @@ tr.anBot{display:none!important}
   // Toan canh nam gon / mo (nho lua chon)
   var nc = document.getElementById('namCard'), nk = document.getElementById('namKpi');
   if (nc && nk) {
-    var mo = doc('kvw_nam') === 'mo', nb = el('<button type="button" id="namMo"></button>');
+    var mo = doc('kvw_nam') === 'mo', nb = el('<button type="button" id="namMo" aria-controls="namThan"></button>');
     nk.parentNode.insertBefore(nb, nk.nextSibling);
-    var datNam = function () { nc.classList.toggle('gon', !mo); nb.textContent = mo ? 'Thu gọn ▴' : 'Xem biểu đồ và bảng 12 tháng ▾'; nb.setAttribute('aria-expanded', mo ? 'true' : 'false'); };
-    nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); datNam(); if (!mo) try { nc.scrollIntoView({block: 'start', behavior: 'smooth'}); } catch (e) {} setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); });
+    // 12/12: bieu do + bang + chu thich vao 1 khung truot; nut Thu gon thu 2 o cuoi bang (doc het bang khong phai cuon nguoc len)
+    var than = el('<div id="namThan"><div></div></div>'), ruot = than.firstChild, tw0 = null;
+    for (var ci = 0; ci < nc.children.length; ci++) if (nc.children[ci].classList.contains('twrap')) { tw0 = nc.children[ci]; break; }
+    nb.parentNode.insertBefore(than, nb.nextSibling);
+    [nc.querySelector('.nmg'), tw0, document.getElementById('namCap')].forEach(function (x) { if (x) ruot.appendChild(x); });
+    var nd = el('<button type="button" id="namDong">Thu gọn <span class="mui">▴</span></button>'); ruot.appendChild(nd);
+    var datNam = function () {
+      nc.classList.toggle('gon', !mo); nb.innerHTML = (mo ? 'Thu gọn' : 'Xem biểu đồ và bảng 12 tháng') + ' <span class="mui">▾</span>';
+      nb.setAttribute('aria-expanded', mo ? 'true' : 'false'); try { than.inert = !mo; } catch (e) {}
+    };
+    var hn = 0, neo = function () {   // tat scroll anchoring cua trinh duyet trong luc truot: khong thi trang tu troi theo the ben duoi (man thap troi ca 1300px)
+      document.documentElement.style.overflowAnchor = 'none'; clearTimeout(hn); hn = setTimeout(function () { document.documentElement.style.overflowAnchor = ''; }, 1600); };
+    var cuon = function (y, muot) { try { window.scrollTo({top: Math.max(0, y), behavior: muot ? 'smooth' : 'instant'}); } catch (e) { window.scrollTo(0, Math.max(0, y)); } };
+    // 12/12 anh Nam: moi lan bung / thu -> trang ve DUNG DAU the Toan canh (ngay duoi thanh dau app), bung thi bieu do chay lai hieu ung moc cot
+    var dau = function () { var k = document.getElementById('kinhDau'); if (k) { var cs = getComputedStyle(k); if (cs.display !== 'none' && k.offsetHeight) return (parseFloat(cs.top) || 0) + k.offsetHeight + 8; } return 8; };   // thanh dau tu hien khi cuon -> luon chua cho no (ke ca luc dang an)
+    var veDau = function () { cuon(window.scrollY + nc.getBoundingClientRect().top - dau(), true); };
+    var moc = function () { var c = window.__NAMCH; if (c) setTimeout(function () { try { c.reset(); c.update(); } catch (e) {} }, 140); };
+    nb.addEventListener('click', function () { mo = !mo; luu('kvw_nam', mo ? 'mo' : 'gon'); neo(); datNam(); if (mo) moc(); veDau(); });
+    nd.addEventListener('click', function () { mo = false; luu('kvw_nam', 'gon'); neo(); datNam(); try { nb.focus({preventScroll: true}); } catch (e) {} veDau(); });   // DE_89: nut duoi bi inert -> chuyen focus ve nut tren
     var het = function () { nk.classList.toggle('het', nk.scrollLeft + nk.clientWidth >= nk.scrollWidth - 4); };
     nk.addEventListener('scroll', het, {passive: true}); window.addEventListener('resize', het);
     var nr = window.namRender; if (nr) window.namRender = function (r) { nc.classList.remove('cho'); return nr.apply(this, arguments); };   // giu cho xong thi bo
@@ -2566,7 +2591,7 @@ html.kinh #appToast{z-index:130}
 html.kinh .search-row input{box-shadow:inset 0 1px 2px rgba(19,32,51,.08);transition:box-shadow .25s}
 html.kinh .search-row input:focus{outline:0;box-shadow:0 0 0 4px rgba(255,255,255,.38)}
 html.kinh #appChips button{box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
-html.kinh .nhChon button,html.kinh .tcChon button,html.kinh .xemHet,html.kinh #namMo{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.9);box-shadow:var(--ksang),0 1px 3px rgba(19,32,51,.08)}
+html.kinh .nhChon button,html.kinh .tcChon button,html.kinh .xemHet,html.kinh #namMo,html.kinh #namDong{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.9);box-shadow:var(--ksang),0 1px 3px rgba(19,32,51,.08)}
 html.kinh #t12Bang.the thead th{background:rgba(255,255,255,.62)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:var(--ksang),0 1px 3px rgba(19,32,51,.08)}
 html.kinh .frChon{background:rgba(19,32,51,.06);box-shadow:inset 0 1px 2px rgba(19,32,51,.06)}
 html.kinh .nhChon button.on,html.kinh .tcChon button.on,html.kinh .frChon button.on{background:var(--dgrn);border-color:var(--dgrn);box-shadow:0 4px 12px -4px rgba(21,128,61,.55)}
@@ -2881,7 +2906,7 @@ html.chonChup .kChon.kDaChon::before{content:attr(data-so);background:#16A34A;bo
       if (th && th2 && th2.value !== th.value) { th2.value = th.value; w.traCuu(); }
       var thuVien = napThuVien(w);
       var st = d.createElement('style');
-      st.textContent = '.chupKhung .twrap,.chupKhung .tw{max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}.chupKhung th{position:static!important}.chupKhung #namMo,.chupKhung .xemHet,.chupKhung .topbar,.chupKhung .scope{display:none!important}.chupKhung .cell{box-shadow:none!important}';
+      st.textContent = '.chupKhung .twrap,.chupKhung .tw{max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}.chupKhung th{position:static!important}.chupKhung #namThan{transition:none!important}.chupKhung #namMo,.chupKhung #namDong,.chupKhung .xemHet,.chupKhung .topbar,.chupKhung .scope{display:none!important}.chupKhung .cell{box-shadow:none!important}';
       d.head.appendChild(st);
       // gom theo tab, giu thu tu chon
       var tabs = []; ds.forEach(function (x) { if (tabs.indexOf(x.t) < 0) tabs.push(x.t); });
