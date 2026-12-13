@@ -2288,7 +2288,7 @@ tr.anBot{display:none!important}
     b.innerHTML = '<svg viewBox="0 0 24 24">' + IC[n[1]] + '</svg><span class="t-full">' + n[2] + '</span><span class="t-short">' + n[3] + '</span>'; });
   function danh(t) { NAV.forEach(function (n) { var b = document.getElementById(n[0]); if (b) { b.classList.toggle('on', n[1] === t); b.setAttribute('aria-current', n[1] === t ? 'page' : 'false'); } }); }
   var goc = window.waShow;
-  window.waShow = function (t) { goc(t); danh(t); luu('kvw_tab', t); try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } };
+  window.waShow = function (t) { goc(t); danh(t); luu('kvw_tab', t); setTimeout(function () { if (window.__goGhiChu) window.__goGhiChu(); }, 350); try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { window.scrollTo(0, 0); } };
   // tra cuu: nho ma da xem, cham nhanh "Ca khu vuc" + ST xem gan day
   var q = document.getElementById('q'), sr = document.querySelector('.search-row');
   q.setAttribute('inputmode', 'numeric'); q.setAttribute('autocomplete', 'off');
@@ -2382,6 +2382,25 @@ tr.anBot{display:none!important}
       [].forEach.call(t.rows, function (r) { var cu = null, moi = null, i; for (i = 0; i < r.cells.length; i++) if (r.cells[i].classList.contains('mepR')) cu = r.cells[i];
         for (i = r.cells.length - 1; i >= 0; i--) if (r.cells[i].offsetWidth) { moi = r.cells[i]; break; } if (cu !== moi) doi.push([cu, moi]); }); });
     doi.forEach(function (x) { if (x[0]) x[0].classList.remove('mepR'); if (x[1]) x[1].classList.add('mepR'); }); }
+  // 13/12 anh Nam: "ra soat, thao go ghi chu / giai thich khong can thiet" -> an cac dong giai thich cong thuc / nguon / cach doc; cat duoi giai thich trong dong con gia tri.
+  //  Chi an tren giao dien (khong doi so). Chay lai sau moi lan tai xong / doi tab (web ve lai noi dung).
+  var GO_AN = [/^máy tự tổng hợp từ số bên dưới/, /^Thanh xám = thực tế/, /^Đọc nhanh\. Giờ đông nhất/, /^Ngưỡng thất thoát:/, /^ô tô màu = MoM/, /^% SL = SL giảm/,
+    /^Top \d+ theo tiền mất đi/, /^Số siêu thị = siêu thị có phát sinh/, /^Ngưỡng quét:/, /^Bấm vào siêu thị để xem \d+ sản phẩm/, /^Ngưỡng cờ ●/, /^số khu vực lấy thẳng sheet/,
+    /^LN CK \(cùng kỳ/, /^Tên ST: đỏ = LN/, /^· ô trống = không bán/, /^Lấy từ sheet BOTTOM/, /^Nguồn: BC 3517/, /^QLTP = KV (đạt|chưa đạt)/, /^% dự kiến cuối tháng so target mức 1/];
+  var GO_CAT = [/ · dự kiến = lũy kế ÷ \d+ × \d+/, / · số đậm = giỏ\/ngày · % xanh lá = giỏ có Fresh/, / · số đậm = tổng tỷ · % = đạt target · dòng nhỏ = TB\/ST/, / · giá = trung vị các shop/, / \(không có target \/ chưa có base\)/];
+  function goGhiChu() {
+    [].forEach.call(document.querySelectorAll('[id^="wa-"]'), function (root) {
+      [].forEach.call(root.querySelectorAll('.tag,.cap,.note,.cuoi,.cbnote,.vnote,.h2s,small,span,div,p'), function (e) {
+        if (e.getAttribute('data-go') || e.childElementCount > 3 || e.closest('table,svg')) return; var t = (e.textContent || '').trim(); if (t.length < 12 || t.length > 900) return;
+        for (var i = 0; i < GO_AN.length; i++) if (GO_AN[i].test(t)) { e.style.setProperty('display', 'none', 'important'); e.setAttribute('data-go', '1'); return; } });   // inline !important: CSS cua the (vd .tdc small{display:block}) khong de duoc
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) { var v = n.nodeValue; if (!v || v.length < 12 || v.indexOf(' · ') < 0 && v.indexOf(' (không') < 0) continue;
+        var m = v; GO_CAT.forEach(function (r) { m = m.replace(r, ''); }); if (m !== v) n.nodeValue = m; } }); }
+  A.nghe.push(function (n) { if (!n) { setTimeout(goGhiChu, 450); setTimeout(goGhiChu, 1600); } });
+  window.__goGhiChu = goGhiChu;
+  // DE_96: web ve lai ngay tren may (sap xep / loc / tim / mo dong / doi che do) -> ghi chu hien lai. Canh childList moi tab, gom 120 ms roi go lai.
+  if (window.MutationObserver) [].forEach.call(document.querySelectorAll('[id^="wa-"]'), function (root) { var h = 0;
+    new MutationObserver(function () { clearTimeout(h); h = setTimeout(goGhiChu, 120); }).observe(root, {childList: true, subtree: true}); });
   function rongBang() { danhMep(); [].forEach.call(document.querySelectorAll('.twrap,.nhChon,.tcChon,#t12Bang.the thead tr'), function (w) { w.classList.toggle('rong', w.scrollWidth > w.clientWidth + 16); w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }); }
   document.addEventListener('scroll', function (e) { var w = e.target; if (w && w.classList && (w.classList.contains('twrap') || w.classList.contains('nhChon') || w.classList.contains('tcChon') || (w.tagName === 'TR' && w.closest('#t12Bang')))) w.classList.toggle('het', w.scrollLeft + w.clientWidth >= w.scrollWidth - 4); }, true);
   A.nghe.push(function (n) { setTimeout(rongBang, 300); }); window.addEventListener('resize', rongBang);
@@ -2793,6 +2812,7 @@ html.chonChup #kNut,html.dangChup #kNut{opacity:0;pointer-events:none}
 #appHead .kCamDau{width:40px;height:40px;border-radius:13px}#appHead .kCamDau svg{width:21px;height:21px}
 html.chonChup .kCamDau{background:var(--dgrn);color:#fff;border-color:var(--dgrn)}
 html.dangChup .kCamDau{opacity:.45;pointer-events:none}
+#t12Rf,#t11Rf{display:none!important}   /* 13/12 anh Nam: bo nut 'Tai lai so moi' (keo trang xuong la lam moi); nut 'Thu lai' khi loi van giu */
 /* 13/12: vong tron % dang tai tren thanh ten (100% = day vong) */
 #appHead .tt .vtai,#kinhDau .tt .vtai{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;flex:none;vertical-align:middle}
 #appHead .tt .vtai svg,#kinhDau .tt .vtai svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
