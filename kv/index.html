@@ -2264,7 +2264,29 @@ tr.anBot{display:none!important}
     + '<div class="tn">Sức Khỏe STR<small>Khu vực Trần Quốc Nam · 40909</small></div><div class="tt" id="appTT"><i></i><span>Sẵn sàng</span></div></div>');
   wrap.insertBefore(head, wrap.firstChild);
   var tt = document.getElementById('appTT');
-  A.nghe.push(function (n) { tt.className = 'tt' + (n ? ' tai' : (A.soCu ? ' cu' : '')); tt.lastChild.innerHTML = n ? (A.luuLuc ? '<span class=l>Số lúc ' + new Date(A.luuLuc).toTimeString().slice(0, 5) + ' · đang cập nhật </span>' : '<span class=l>Đang tải </span>') + n + '<span class=l> phần</span><span class=n>…</span>' : (A.soCu ? '<span class=l>Số lúc </span>' + new Date(A.soCu).toTimeString().slice(0, 5) + '<span class=l> · chưa cập nhật được</span><span class=n> (cũ)</span>' : '<span class=l>Tải xong lúc </span>' + new Date().toTimeString().slice(0, 5)); });
+  // 13/12 anh Nam: "dang tai 12, 11, 10... phan" -> doi thanh % (0 -> 100) co thanh chay. Dem theo DOT tai: tong = so phan da goi trong dot, xong = so phan da ve.
+  var TAI = {tong: 0, xong: 0, truoc: 0, hien: 0, dich: 0, raf: 0, ve: -1, het: 0, hen: 0, luu: 0, luc: 0};
+  function chuTai() { return TAI.luu ? '<span class=l>Số lúc ' + new Date(TAI.luu).toTimeString().slice(0, 5) + ' · cập nhật </span>' : '<span class=l>Đang tải </span>'; }   // DE_95: giu gio so cu tu dau dot (dau.html xoa luuLuc truoc khi bao n=0)
+  function veTai(p) { var k = Math.floor(p); if (k === TAI.ve) return; TAI.ve = k;
+    var C = 94.25, o = (C * (1 - k / 100)).toFixed(2);   // vong tron r=15 -> chu vi 94,25
+    tt.lastChild.innerHTML = chuTai() + '<span class=vtai><svg viewBox="0 0 36 36"><circle class=vn cx=18 cy=18 r=15 /><circle class=vd cx=18 cy=18 r=15 stroke-dasharray="94.25" stroke-dashoffset="' + o + '"/></svg><b>' + k + '<small>%</small></b></span>'; }
+  function chayTai() { TAI.raf = 0; var buoc = TAI.tong ? 100 / TAI.tong : 100, tran = TAI.het ? 100 : Math.min(99, TAI.dich + buoc * 0.8);
+    var dich = TAI.het ? 100 : TAI.dich; if (TAI.hien < dich) TAI.hien += Math.max(0.6, (dich - TAI.hien) * 0.18); else if (TAI.hien < tran) TAI.hien += (tran - TAI.hien) * 0.012;   // nhich cham trong luc cho phan ke tiep (khong dung im)
+    if (TAI.hien > 100) TAI.hien = 100; veTai(TAI.hien);
+    if (TAI.het && TAI.hien >= 100) { clearTimeout(TAI.hen); TAI.hen = setTimeout(xongTai, 350); return; } TAI.raf = requestAnimationFrame(chayTai); }
+  function xongTai() { if (TAI.truoc) return; if (TAI.raf) { cancelAnimationFrame(TAI.raf); TAI.raf = 0; }   // DE_95: khong de vong rAF chay mai
+    TAI.het = 0; TAI.ve = -1; TAI.luu = 0; tt.className = 'tt' + (A.soCu ? ' cu' : '');
+    tt.lastChild.innerHTML = A.soCu ? '<span class=l>Số lúc </span>' + new Date(A.soCu).toTimeString().slice(0, 5) + '<span class=l> · chưa cập nhật được</span><span class=n> (cũ)</span>' : '<span class=l>Tải xong lúc </span>' + new Date(TAI.luc || Date.now()).toTimeString().slice(0, 5); }   // DE_95: gio xong that (khong phai gio mo lai may)
+  function dotMoi(n) { TAI.tong = n; TAI.xong = 0; TAI.hien = 0; TAI.ve = -1; TAI.het = 0; TAI.luu = A.luuLuc || 0; }
+  A.nghe.push(function (n) {
+    if (n > 0) { clearTimeout(TAI.hen);
+      if (!TAI.truoc && (!TAI.het || TAI.hien >= 100)) dotMoi(n);   // DE_95: vong vua day ma co loi goi moi -> mo dot moi (khong dung o 100%)
+      else if (TAI.het) { TAI.het = 0; TAI.tong += n; } else if (n > TAI.truoc) TAI.tong += n - TAI.truoc; else TAI.xong += TAI.truoc - n;
+      if (A.luuLuc) TAI.luu = A.luuLuc; tt.className = 'tt tai'; }
+    else if (TAI.truoc) { TAI.xong = TAI.tong; TAI.het = 1; TAI.luc = Date.now(); }
+    TAI.truoc = n; TAI.dich = TAI.tong ? TAI.xong / TAI.tong * 100 : 0;
+    if (!n && !TAI.het) { TAI.luc = Date.now(); xongTai(); return; }
+    if (!TAI.raf) TAI.raf = requestAnimationFrame(chayTai); });
   // thanh tab: bieu tuong + ten (ngan tren thanh, day du khi re chuot)
   var IC = {sk: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', cb: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     ln: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t12: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
@@ -2778,6 +2800,16 @@ html.chonChup #kNut,html.dangChup #kNut{opacity:0;pointer-events:none}
 #appHead .kCamDau{width:40px;height:40px;border-radius:13px}#appHead .kCamDau svg{width:21px;height:21px}
 html.chonChup .kCamDau{background:var(--dgrn);color:#fff;border-color:var(--dgrn)}
 html.dangChup .kCamDau{opacity:.45;pointer-events:none}
+/* 13/12: vong tron % dang tai tren thanh ten (100% = day vong) */
+#appHead .tt .vtai,#kinhDau .tt .vtai{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;flex:none;vertical-align:middle}
+#appHead .tt .vtai svg,#kinhDau .tt .vtai svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#appHead .tt .vtai circle,#kinhDau .tt .vtai circle{fill:none;stroke-width:3.4}
+#appHead .tt .vtai .vn,#kinhDau .tt .vtai .vn{stroke:rgba(22,163,74,.16)}
+#appHead .tt .vtai .vd,#kinhDau .tt .vtai .vd{stroke:#16a34a;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(74,222,128,.55))}
+#appHead .tt .vtai b,#kinhDau .tt .vtai b{position:relative;font-size:10.5px;font-weight:800;color:var(--dgrn);font-variant-numeric:tabular-nums;letter-spacing:-.3px;line-height:1}
+#appHead .tt .vtai small,#kinhDau .tt .vtai small{font-size:7.5px;font-weight:700;margin-left:.5px}
+#appHead .tt.tai>i,#kinhDau .tt.tai>i{display:none}   /* dang tai: vong tron thay cham */
+#kinhDau .tt .vtai{width:30px;height:30px}#kinhDau .tt .vtai b{font-size:9.5px}
 #appHead .tt.cu i,#kinhDau .tt.cu i{background:#F59E0B}   /* DE_94: so cu (chua cap nhat duoc) -> cham cam */
 @media(max-width:599px){#kinhDau .tt .l,#appHead .tt .l{display:none}#kinhDau .tt .n,#appHead .tt .n{display:inline}}   /* dien thoai: nhuong cho nut chup -> chi cham + gio */
 #kSheet{position:fixed;z-index:95;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:14px;border-radius:22px;
