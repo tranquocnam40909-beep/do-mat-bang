@@ -3117,3 +3117,85 @@ html.chonChup .kChon.kDaChon::before{content:attr(data-so);background:#16A34A;bo
   quet(); var h = document.getElementById('wa-ln'); if (h && window.MutationObserver) new MutationObserver(function () { quet(); }).observe(h, {childList: true, subtree: true});
 })();
 </script>
+<style id="app-dock">
+/* 14/12 anh Nam: nut chon (Doanh thu / San luong / Ty le % / MoM ty le ...) kieu THANH DOCK. Chi trinh bay, khong dung so. Tat cung ?kinh=0.
+   - Vien xanh truot (::before cua khung, khong chen phan tu -> khong lech chi so nut cua code cu).
+   - Re chuot (may tinh) hoac dat ngon luot ngang (dien thoai, hang nut khong cuon): nut duoi tro phong to, 2 ben to nhe; tha tay = chon. */
+html.kinh .dock{position:relative;isolation:isolate}
+html.kinh .dock::before{content:"";position:absolute;z-index:0;left:0;top:0;width:var(--dkw,0);height:var(--dkh,0);transform:translate(var(--dkx,0),var(--dky,0));border-radius:var(--dkr,10px);
+  background:var(--dgrn);box-shadow:0 6px 16px -6px rgba(21,128,61,.6),inset 0 1px 0 rgba(255,255,255,.28);opacity:0;pointer-events:none}
+html.kinh .dock.dkOn::before{opacity:1}
+html.kinh .dock.dkDi::before{transition:transform .42s var(--lo,cubic-bezier(.3,1.35,.45,1)),width .42s var(--lo,cubic-bezier(.3,1.35,.45,1)),height .3s ease,opacity .2s}
+html.kinh .dock>button{position:relative;z-index:1;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .22s var(--em,cubic-bezier(.2,.8,.2,1)),color .2s;transform-origin:50% 90%}
+html.kinh .dock.dkKeo>button,html.kinh .dock:hover>button{will-change:transform}
+html.kinh .dock.dkOn>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html.kinh .dock.dkKeo>button{transition:transform .09s linear,color .15s}
+html.kinh .frChon.dock>button:first-child{transform-origin:0 90%}html.kinh .frChon.dock>button:last-child{transform-origin:100% 90%}
+html.kinh .dock>button.dkTro{color:var(--dgrn)}html.kinh .dock>button.dkTro.on{color:#fff}
+html.kinh .nhChon.dock,html.kinh .tcChon.dock{padding-top:5px;padding-bottom:4px}
+html.kinh .frChon.dock{touch-action:pan-y;overflow:visible}
+@media (prefers-reduced-motion:reduce){html.kinh .dock::before,html.kinh .dock>button{transition:none!important}}
+</style>
+<script>
+/* 14/12 anh Nam: hieu ung thanh dock cho hang nut chon. Khong doi so, khong doi hanh vi bam (van goi dung click cua code cu). */
+(function () {
+  if (!document.documentElement.classList.contains('kinh')) return;
+  var GIAM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SEL = '.frChon,.tcChon,.nhChon';
+  function nut(k) { return [].filter.call(k.children, function (b) { return b.tagName === 'BUTTON'; }); }
+  function datVien(k, di) {
+    var on = nut(k).filter(function (b) { return b.classList.contains('on'); })[0];
+    var dat = function (c, v) { if (k.classList.contains(c) !== v) k.classList.toggle(c, v); };
+    if (!on || !on.offsetWidth) { dat('dkOn', false); return; }
+    dat('dkDi', !!(di && !GIAM));
+    var s = k.style; s.setProperty('--dkx', on.offsetLeft + 'px'); s.setProperty('--dky', on.offsetTop + 'px'); s.setProperty('--dkw', on.offsetWidth + 'px'); s.setProperty('--dkh', on.offsetHeight + 'px');
+    s.setProperty('--dkr', getComputedStyle(on).borderRadius || '10px');
+    if (!k.classList.contains('dkOn')) { dat('dkDi', false); dat('dkOn', true); }
+  }
+  function cuon(k) { return k.scrollWidth > k.clientWidth + 2; }
+  function phong(k, x) {   // x: toa do ngang con tro (client). Nut gan nhat to nhat, 2 ben to nhe.
+    if (GIAM) return null; var bs = nut(k), gan = null, dmin = 1e9, MAX = cuon(k) ? 0.1 : 0.18;
+    bs.forEach(function (b) { var r = b.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c), R = Math.max(r.width * 1.5, 90);
+      var t = Math.max(0, 1 - d / R), s = 1 + MAX * t * t; b.style.transform = s > 1.001 ? 'scale(' + s.toFixed(3) + ')' : '';
+      if (x >= r.left && x <= r.right && d < dmin) { dmin = d; gan = b; } });
+    bs.forEach(function (b) { if (b.classList.contains('dkTro') !== (b === gan)) b.classList.toggle('dkTro', b === gan); });
+    return gan;
+  }
+  function tha(k) { if (k.classList.contains('dkKeo')) k.classList.remove('dkKeo'); nut(k).forEach(function (b) { if (b.style.transform) b.style.transform = ''; if (b.classList.contains('dkTro')) b.classList.remove('dkTro'); }); }
+  var CHAN = 0;   // chan click that cua trinh duyet ngay sau khi luot (da goi click thay)
+  document.addEventListener('click', function (e) { if (CHAN && e.isTrusted && Date.now() < CHAN && e.target.closest && e.target.closest('.dock')) { CHAN = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('pointerdown', function () { CHAN = 0; }, true);   // thao tac moi -> bo chan (de soat DE_97)
+  function gan(k) {
+    if (k.__dock) return; k.__dock = 1; k.classList.add('dock');
+    var keo = null;
+    k.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') phong(k, e.clientX); });
+    k.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'mouse') { phong(k, e.clientX); return; }
+      if (!keo || e.pointerId !== keo.id) return;
+      if (!keo.di && Math.abs(e.clientX - keo.x0) > 8) { keo.di = true; k.classList.add('dkKeo'); try { k.setPointerCapture(e.pointerId); } catch (er) {} }
+      if (keo.di) { var g = phong(k, e.clientX); if (g && g !== keo.tro) { keo.tro = g; if (navigator.vibrate) try { navigator.vibrate(6); } catch (er) {} } }
+    });
+    k.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') tha(k); });
+    k.addEventListener('pointerdown', function (e) {
+      if (GIAM || e.pointerType === 'mouse' || cuon(k)) { keo = null; return; }   // hang nut cuon ngang: de ngon vuot cuon nhu cu
+      keo = {id: e.pointerId, x0: e.clientX, di: false, tro: null};
+    });
+    function het(e, huy) {
+      if (!keo || e.pointerId !== keo.id) return; var k0 = keo; keo = null;
+      if (!k0.di) return; var g = huy ? null : phong(k, e.clientX); tha(k);
+      if (g && !g.classList.contains('on')) { CHAN = Date.now() + 500; g.click(); }
+      else if (!huy) CHAN = Date.now() + 500;
+    }
+    k.addEventListener('pointerup', function (e) { het(e, false); });
+    k.addEventListener('pointercancel', function (e) { het(e, true); });
+    k.addEventListener('click', function () { requestAnimationFrame(function () { datVien(k, true); }); });
+    if (window.MutationObserver) new MutationObserver(function (m) { if (m.some(function (x) { return x.target !== k || x.type === 'childList'; })) datVien(k, true); }).observe(k, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});   // bo qua doi class cua chinh khung (tranh vong lap)
+    if (window.ResizeObserver) new ResizeObserver(function () { datVien(k, false); }).observe(k);
+    datVien(k, false);
+  }
+  function quet() { [].forEach.call(document.querySelectorAll(SEL), gan); }
+  quet();
+  if (window.MutationObserver) new MutationObserver(function (m) { if (m.some(function (x) { return x.addedNodes.length; })) quet(); }).observe(document.body, {childList: true, subtree: true});
+  window.addEventListener('resize', function () { [].forEach.call(document.querySelectorAll('.dock'), function (k) { datVien(k, false); }); });
+})();
+</script>
