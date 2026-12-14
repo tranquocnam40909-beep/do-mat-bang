@@ -3122,6 +3122,7 @@ html.kinh .dock.dkDi::before{transition:transform .42s var(--lo,cubic-bezier(.3,
 html.kinh .dock>button{position:relative;z-index:1;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .22s var(--em,cubic-bezier(.2,.8,.2,1)),color .2s;transform-origin:50% 90%}
 html.kinh .dock.dkKeo>button,html.kinh .dock:hover>button{will-change:transform}
 html.kinh .dock.dkOn>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;z-index:3}
+html.kinh .dock>button[style*="scale"]{z-index:3}   /* nut dang phong to nam tren vien (khong bi vien de mep) */
 html.kinh .dock.dkKeo>button{transition:transform .09s linear,color .15s}
 html.kinh .dock.dkOn>button.on{transition:transform .22s var(--lo,cubic-bezier(.3,1.35,.45,1)),color .2s!important}   /* nut dang chon khong mo dan nen xanh (vien da truot toi) */
 html.kinh .frChon.dock>button:first-child{transform-origin:0 90%}html.kinh .frChon.dock>button:last-child{transform-origin:100% 90%}
@@ -3137,7 +3138,11 @@ html.kinh .frChon.dock{touch-action:pan-y;overflow:visible}
   var GIAM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SEL = '.frChon,.tcChon,.nhChon,#t12Bang .tl,#lnwrap .ct';
   var KHONGPHONG = '#lnwrap .ct';   // 2 nut dinh lien trong khung bo tron (overflow hidden): chi truot, khong phong
-  var CU = {};   // vi tri vien lan truoc theo khung (web ve lai ca khung khi bam: Thi dua) -> truot tu cho cu sang
+  var CU = {};   // vi tri vien lan truoc theo khung (web ve lai ca khung khi bam: Thi dua) -> truot tu cho cu sang. {a: tu, b: toi, t: luc bat dau truot, cham: luc bam}
+  function viTri(c) {   // vi tri vien dang hien (dang truot thi noi suy theo thoi gian)
+    var p = c.t ? (Date.now() - c.t) / 420 : 1; if (p >= 1 || !c.a) return c.b; var q = 1 - Math.pow(1 - p, 3);
+    return c.b.map(function (v, i) { return i < 4 ? c.a[i] + (v - c.a[i]) * q : v; });
+  }
   function ten1(k) { var c = k.parentElement && k.parentElement.closest('[id]'); return (c ? c.id : '') + '|' + String(k.className).split(' ')[0]; }
   function ten(k) { var t = ten1(k), i = 0; [].some.call(document.querySelectorAll(SEL), function (e) { if (e === k) return true; if (ten1(e) === t) i++; }); return t + '|' + i; }   // 14/12: them Thi dua (#t12Bang .tl) + LN Ban do benh (#lnwrap .ct)
   function motHang(k) { var bs = nut(k); return bs.every(function (b) { return b.offsetTop === bs[0].offsetTop; }); }
@@ -3148,9 +3153,10 @@ html.kinh .frChon.dock{touch-action:pan-y;overflow:visible}
     if (!on || !on.offsetWidth) { dat('dkOn', false); return; }
     if (k.classList.contains('dkOn') && k.style.getPropertyValue('--dkx') === on.offsetLeft + 'px' && k.style.getPropertyValue('--dky') === on.offsetTop + 'px' && k.style.getPropertyValue('--dkw') === on.offsetWidth + 'px' && k.style.getPropertyValue('--dkh') === on.offsetHeight + 'px') return;   // khong doi -> khong dung lop (giu duong truot dang chay)
     dat('dkDi', !!(di && !GIAM));
+    var key = ten(k), c = CU[key], tu = c && k.classList.contains('dkOn') ? viTri(c) : null;
     var s = k.style; s.setProperty('--dkx', on.offsetLeft + 'px'); s.setProperty('--dky', on.offsetTop + 'px'); s.setProperty('--dkw', on.offsetWidth + 'px'); s.setProperty('--dkh', on.offsetHeight + 'px');
     s.setProperty('--dkr', getComputedStyle(on).borderRadius || '10px');
-    CU[ten(k)] = [on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight, s.getPropertyValue('--dkr')];
+    CU[key] = {a: di && !GIAM ? tu : null, b: [on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight, s.getPropertyValue('--dkr')], t: di && !GIAM ? Date.now() : 0, cham: c ? c.cham : 0};
     if (!k.classList.contains('dkOn')) { dat('dkDi', false); dat('dkOn', true); }
   }
   function cuon(k) { return k.scrollWidth > k.clientWidth + 2; }
@@ -3169,7 +3175,7 @@ html.kinh .frChon.dock{touch-action:pan-y;overflow:visible}
   document.addEventListener('pointerdown', function () { CHAN = 0; }, true);   // thao tac moi -> bo chan (de soat DE_97)
   function gan(k) {
     if (k.__dock) return; k.__dock = 1; k.classList.add('dock'); k.__khong = k.matches(KHONGPHONG);
-    var c0 = CU[ten(k)], on0 = nut(k).filter(function (b) { return b.classList.contains('on'); })[0];
+    var cc = CU[ten(k)], c0 = cc && Date.now() - cc.cham < 1000 ? viTri(cc) : null, on0 = nut(k).filter(function (b) { return b.classList.contains('on'); })[0];   // chi khi vua bam (<1 s): doi shop / ve lai vi ly do khac thi khong truot thua
     if (c0 && on0 && on0.offsetWidth && !GIAM && (c0[0] !== on0.offsetLeft || c0[1] !== on0.offsetTop)) {   // khung moi ve lai: dat vien o cho cu roi truot
       var s0 = k.style; s0.setProperty('--dkx', c0[0] + 'px'); s0.setProperty('--dky', c0[1] + 'px'); s0.setProperty('--dkw', c0[2] + 'px'); s0.setProperty('--dkh', c0[3] + 'px'); s0.setProperty('--dkr', c0[4]);
       k.classList.add('dkOn'); void k.offsetWidth; requestAnimationFrame(function () { datVien(k, true); }); var truot = 1;
@@ -3195,7 +3201,7 @@ html.kinh .frChon.dock{touch-action:pan-y;overflow:visible}
     }
     k.addEventListener('pointerup', function (e) { het(e, false); });
     k.addEventListener('pointercancel', function (e) { het(e, true); });
-    k.addEventListener('click', function () { requestAnimationFrame(function () { datVien(k, true); }); });
+    k.addEventListener('click', function () { var c = CU[ten(k)]; if (c) c.cham = Date.now(); requestAnimationFrame(function () { datVien(k, true); }); });   // danh dau vua bam (truoc khi web ve lai khung)
     if (window.MutationObserver) new MutationObserver(function (m) { if (m.some(function (x) { return x.target !== k || x.type === 'childList'; })) datVien(k, true); }).observe(k, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});   // bo qua doi class cua chinh khung (tranh vong lap)
     if (window.ResizeObserver) new ResizeObserver(function () { datVien(k, false); }).observe(k);
     if (!truot) datVien(k, false);
