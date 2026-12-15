@@ -120,6 +120,11 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 .sn small { display: block; color: var(--mo); font-size: 11.5px; } .sn { background: var(--nen); border-radius: 9px; padding: 7px 8px; font-size: 13.5px; line-height: 1.45; margin-top: 6px; } .snb th, .snb td { padding: 5px 3px; white-space: nowrap; } .snb th { vertical-align: bottom; line-height: 1.2; } .snb td b { font-weight: 800; }
 .cua { background: var(--nen); border-radius: 9px; padding: 7px 8px; margin-top: 6px; font-size: 13px; }
 .cua-t { font-weight: 800; margin-bottom: 3px; }
+.lo-kc { background: var(--nen); border-radius: 9px; padding: 7px 8px; margin-top: 6px; font-size: 13px; }
+.lo-kc table { margin-top: 2px; }
+.lo-kc .lo-nay td { background: rgba(11,122,62,.10); }
+.lo-kc small { font-weight: 600; color: var(--xanh, #0b7a3e); }
+
 .cua-d { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
 .cua-d i { font-style: normal; font-weight: 900; width: 14px; text-align: center; flex: none; }
 .cua-d span { flex: 1; min-width: 0; }
@@ -135,7 +140,7 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 </style>
 </head>
 <body>
-<div id="ban_thu">BẢN THỬ · mẫu 13 màn to · đã áp lên app chính thức</div>
+<div id="ban_thu">BẢN THỬ · thêm LNTT shop mới theo khoảng cách</div>
 <div id="dang_mo" class="khoa"><div class="mo">Đang mở...</div></div>
 <div id="khoa" class="khoa" hidden>
   <div class="hop">
@@ -196,6 +201,6 @@ tr.ngung td { color: var(--mo); } th small { white-space: nowrap; }
 // Khong phu thuoc app.js ban nao: sau 15 giay ma van "Dang mo..." thi dua nut Tai lai (su co 03/12 16:11).
 setTimeout(function () { var o = document.getElementById('dang_mo'); if (o && !o.hidden && !document.getElementById('b_tailai')) o.innerHTML = '<div class="hop"><div class="mo">Chưa mở được app: mạng chậm hoặc app vừa cập nhật.</div><button class="nut" style="margin-top:10px" onclick="location.reload()">Tải lại</button></div>'; }, 15000);
 </script>
-<script src="app.js?v=12t14"></script>
+<script src="app.js?v=12t15"></script>
 </body>
 </html>
