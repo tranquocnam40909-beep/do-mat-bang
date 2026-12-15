@@ -174,6 +174,14 @@ function soiDon(k) {
     o.ln = o.lg - o.cp - k.thue; o.lnPt = o.dt > 0 ? o.ln / o.dt : -1; o.lnThap = o.dt * LG_THAP - o.cp - k.thue; }
   return o;
 }
+// 15/12 (anh Nam "trinh anh xem"): LNTT that cua shop moi 2026 theo khoang cach toi BHX gan nhat (DL.lo, nam trong d.bin da khoa).
+function kmChu(m) { return m >= 1000 ? so(m / 1000, m % 1000 ? 1 : 0) + ' km' : so(m) + ' m'; }
+function tenKc(x) { return x.tu === 0 ? 'dưới ' + kmChu(x.den) : x.den >= 1e8 ? 'trên ' + kmChu(x.tu) : (x.tu >= 1000 ? so(x.tu / 1000) + ' - ' + kmChu(x.den) : kmChu(x.tu) + ' - ' + kmChu(x.den)); }   // nhan sinh tu moc trong d.bin (DE_102 c)
+function trTien(v) { var a = Math.abs(v); return (v < 0 ? '-' : '') + so(a, a < 10 && a % 1 ? 1 : 0) + ' tr'; }
+function loVitri(d) { var L = DL.lo; if (!L || !L.nhom) return -1; for (var i = 0; i < L.nhom.length; i++) if (d >= L.nhom[i].tu && (d < L.nhom[i].den || i === L.nhom.length - 1)) return i; return -1; }   // khong co BHX nao (Infinity) -> nhom xa nhat
+function ptTron(x) { return so(Math.round(x * 100)) + '%'; }
+function lnChu(v) { return v < 0 ? 'lỗ ' + trTien(-v) : 'lời ' + trTien(v); }
+function cauLo(i) { var x = DL.lo.nhom[i]; return 'Shop mới mở 2026 cách BHX khác ' + tenKc(x) + ': ' + ptTron(x.lo) + ' số tháng bị lỗ (' + DL.lo.ky + ')' + (x.ln != null ? ', ' + lnChu(x.ln) + ' / tháng ở mức giữa (' + (DL.lo.ky_ln || DL.lo.ky) + ')' : '') + '. ' + x.shop + ' shop' + (x.shop < 10 ? ', mẫu nhỏ' : '') + '.'; }
 function cauLech(sn) { var l = sn.bill - sn.billCan; return l > 0 ? 'Dư ' + so(l) + ' lượt bill.' : l < 0 ? 'Thiếu ' + so(-l) + ' lượt bill.' : 'Vừa đủ.'; }
 function mauTs(ts) { return ts == null ? '' : ts >= 1.3 ? 'c-xanh' : ts >= 1 ? 'c-vang' : ts >= 0.7 ? 'c-cam' : 'c-do'; }   // mau % thue / doanh thu di theo nhan
 
@@ -185,6 +193,7 @@ function danhGia(k) {
   var g = k.gan1, tenG = g ? 'BHX ' + g.ten + (g.loai === 'sm' ? ' (' + nhanSm(g) + ')' : '') : '';
   if (g && g.d < 500) rr.push('Quá sát ' + tenG + ': chỉ cách ' + met(g.d) + '.');
   else if (g && g.d < 1000) rr.push('Gần ' + tenG + ': cách ' + met(g.d) + '.');
+  var iLo = loVitri(g ? g.d : Infinity); if (iLo >= 0) (DL.lo.nhom[iLo].lo >= 0.2 ? rr : cong).push(cauLo(iLo));   // 15/12: ty le thang lo LNTT theo khoang cach
   if (nh.ngung > 0) { rr.push('Trong ' + nh.so + ' shop mới mở ' + tenNhom(nh) + ', có ' + nh.ngung + ' shop đã ngưng bán.'); }
   else if (nh.ngung === 0 && nh.ma !== 'tat') cong.push('Trong ' + nh.so + ' shop mới mở ' + tenNhom(nh) + ', chưa shop nào ngưng bán.');
   var ngGan = k.ngung.filter(function (s) { return s.d <= 2000 && s.tuoi >= 0 && s.tuoi <= 24; });
@@ -234,12 +243,20 @@ function danhGia(k) {
   else if (k.n[2] < 300) ly.push('Rất ít nhà trong 2 km (' + so(k.n[2]) + ' nóc): xem lại vị trí ghim hoặc bật Vệ tinh để kiểm.');
   if (k.ria) ly.push('Điểm ghim nằm sát mép vùng dữ liệu: một phần vòng 3 km chưa có số nóc nhà.');
   if (cauThieu && nh.ma === 'gan') ly.push(cauThieu);
+  if (DL.lo) ly.push('Tỷ lệ tháng lỗ theo khoảng cách: ' + DL.lo.tong_shop + ' shop mở năm 2026, ' + DL.lo.tong_thang + ' tháng có đủ 20 ngày bán (' + DL.lo.ky + '). Lỗ = lợi nhuận trước thuế âm trong file Thống kê BHX hằng tháng. Khoảng cách tính tới BHX đang bán gần nhất trong tháng đó; ở điểm ghim, app tính cả BHX sắp mở. Lời giữa lấy ' + (DL.lo.ky_ln || DL.lo.ky) + ' (tháng 11 thiếu chi tiết shop lãi). Số đi kèm nhau, chưa chắc là nguyên nhân: shop gần BHX khác còn có lãi gộp thấp hơn (giữa 13 - 20% so với 20% ở nhóm xa).');
   ly.push('Số shop đã ngưng là số ít nhất: kho chỉ có số từ 01/2026, shop ngưng trước đó chưa được đếm.');
   ly.push('App không biết chợ, đối thủ, mặt tiền, chỗ đậu xe. Phải đi xem thực tế trước khi chốt.');
   return { muc: muc, cau: cau, rr: rr, cong: cong, ly: ly, cua: cua };
 }
 
 // ---------- HIEN KET QUA ----------
+function bangLo(k) {   // 15/12: bang LNTT that shop moi theo khoang cach, to dong cua diem dang ghim
+  if (!DL.lo || !DL.lo.nhom) return '';
+  var i0 = loVitri(k.gan1 ? k.gan1.d : Infinity);
+  return '<div class="lo-kc"><div class="cua-t">Shop mới cùng khoảng cách tới BHX gần nhất</div><div class="cuon"><table class="snb"><thead><tr><th>BHX gần nhất</th><th style="text-align:right">Shop</th><th style="text-align:right">Tháng lỗ</th><th style="text-align:right">Lời giữa / tháng</th></tr></thead><tbody>'
+    + DL.lo.nhom.map(function (x, i) { return '<tr' + (i === i0 ? ' class="dam lo-nay"' : '') + '><td>' + tenKc(x) + (i === i0 ? ' <small>điểm này</small>' : '') + '</td><td style="text-align:right">' + x.shop + '</td><td style="text-align:right" class="' + (x.lo >= 0.2 ? 'c-do' : 'c-xanh') + '">' + ptTron(x.lo) + '</td><td style="text-align:right" class="' + (x.ln < 0 ? 'c-do' : '') + '">' + (x.ln == null ? '-' : trTien(x.ln)) + '</td></tr>'; }).join('')
+    + '</tbody></table></div><div class="mo" style="margin-top:4px">Lợi nhuận trước thuế thật của ' + DL.lo.tong_shop + ' shop mở 2026 (có shop đổi nhóm giữa các tháng). Tháng lỗ: ' + DL.lo.ky + '. Lời giữa (' + (DL.lo.ky_ln || DL.lo.ky) + '): một nửa số tháng lời hơn, một nửa lời kém hơn.' + (k.gan1 ? ' Điểm này cách ' + esc(k.gan1.ten) + ' ' + met(k.gan1.d) + '.' : '') + '</div></div>';
+}
 function ghiChuVong() { return 'Mức tháng thứ 6, đo trên 220 shop đang bán (mở 2019 - 2026), mỗi shop được bỏ ra để đoán lại. Shop mới: cứ 2 shop thì 1 shop bán thật nằm trong khoảng thường gặp; 8 / 10 shop nằm trong × 0,78 đến × 1,6.'; }
 function tenCho(sn) { return sn.cho ? esc(sn.cho.ten) + ', cách ' + met(sn.cho.d) : 'không có trong 3 km (theo dữ liệu)'; }
 function chonTab(t) {
@@ -265,6 +282,7 @@ function hien(k) {
       + '<div><b>' + tien(sn.de) + '</b><span>Giá thuê đề nghị<br>3% doanh thu</span></div></div>'
       + '<div class="sn">' + so(sn.bill) + ' lượt bill / ngày × GTB 100K × 30 ngày' + (sn.hv ? '<small>Hòa vốn cần <b>' + so(sn.hv) + '</b> bill / ngày · lời 5% cần <b>' + so(sn.l5) + '</b></small>' : '') + (sn.td ? '<small class="c-xanh"><b>Theo số đếm thực địa</b> (nhà quy đổi ' + so(Math.round(sn.nqd)) + '; theo bản đồ ' + so(sn.billBd) + ' bill)</small>' : '') + '</div>'
       + (dg.cua && dg.cua.length ? '<div class="cua"><div class="cua-t">Điều kiện cần</div>' + dg.cua.map(function (c) { return '<div class="cua-d ' + (c.ok === true ? 'qua' : c.ok === false ? 'truot' : 'cho') + '"><i>' + (c.ok === true ? '✓' : c.ok === false ? '✗' : '?') + '</i><span>' + c.ten + '</span><b>' + c.gt + '</b></div>'; }).join('') + '</div>' : '')
+      + bangLo(k)
       : '');
   // KET LUAN
   var c = '';
