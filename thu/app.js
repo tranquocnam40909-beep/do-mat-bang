@@ -243,7 +243,7 @@ function danhGia(k) {
   else if (k.n[2] < 300) ly.push('Rất ít nhà trong 2 km (' + so(k.n[2]) + ' nóc): xem lại vị trí ghim hoặc bật Vệ tinh để kiểm.');
   if (k.ria) ly.push('Điểm ghim nằm sát mép vùng dữ liệu: một phần vòng 3 km chưa có số nóc nhà.');
   if (cauThieu && nh.ma === 'gan') ly.push(cauThieu);
-  if (DL.lo) ly.push('Tỷ lệ tháng lỗ theo khoảng cách: ' + DL.lo.tong_shop + ' shop mở năm 2026, ' + DL.lo.tong_thang + ' tháng có đủ 20 ngày bán (' + DL.lo.ky + '). Lỗ = lợi nhuận trước thuế âm trong file Thống kê BHX hằng tháng. Khoảng cách tính tới BHX đang bán gần nhất trong tháng đó; ở điểm ghim, app tính cả BHX sắp mở. Lời giữa lấy ' + (DL.lo.ky_ln || DL.lo.ky) + ' (tháng 11 thiếu chi tiết shop lãi). Số đi kèm nhau, chưa chắc là nguyên nhân: shop gần BHX khác còn có lãi gộp thấp hơn (giữa 13 - 20% so với 20% ở nhóm xa).');
+  if (DL.lo) ly.push('Bảng shop mới theo khoảng cách: ' + DL.lo.tong_shop + ' shop mở năm 2026, tính tới BHX đang bán gần nhất. Tháng lỗ ' + DL.lo.ky + ', lời giữa ' + (DL.lo.ky_ln || DL.lo.ky) + '. Số đi kèm nhau, chưa chắc là nguyên nhân.');
   ly.push('Số shop đã ngưng là số ít nhất: kho chỉ có số từ 01/2026, shop ngưng trước đó chưa được đếm.');
   ly.push('App không biết chợ, đối thủ, mặt tiền, chỗ đậu xe. Phải đi xem thực tế trước khi chốt.');
   return { muc: muc, cau: cau, rr: rr, cong: cong, ly: ly, cua: cua };
@@ -255,7 +255,7 @@ function bangLo(k) {   // 15/12: bang LNTT that shop moi theo khoang cach, to do
   var i0 = loVitri(k.gan1 ? k.gan1.d : Infinity);
   return '<div class="lo-kc"><div class="cua-t">Shop mới cùng khoảng cách tới BHX gần nhất</div><div class="cuon"><table class="snb"><thead><tr><th>BHX gần nhất</th><th style="text-align:right">Shop</th><th style="text-align:right">Tháng lỗ</th><th style="text-align:right">Lời giữa / tháng</th></tr></thead><tbody>'
     + DL.lo.nhom.map(function (x, i) { return '<tr' + (i === i0 ? ' class="dam lo-nay"' : '') + '><td>' + tenKc(x) + (i === i0 ? ' <small>điểm này</small>' : '') + '</td><td style="text-align:right">' + x.shop + '</td><td style="text-align:right" class="' + (x.lo >= 0.2 ? 'c-do' : 'c-xanh') + '">' + ptTron(x.lo) + '</td><td style="text-align:right" class="' + (x.ln < 0 ? 'c-do' : '') + '">' + (x.ln == null ? '-' : trTien(x.ln)) + '</td></tr>'; }).join('')
-    + '</tbody></table></div><div class="mo" style="margin-top:4px">Lợi nhuận trước thuế thật của ' + DL.lo.tong_shop + ' shop mở 2026 (có shop đổi nhóm giữa các tháng). Tháng lỗ: ' + DL.lo.ky + '. Lời giữa (' + (DL.lo.ky_ln || DL.lo.ky) + '): một nửa số tháng lời hơn, một nửa lời kém hơn.' + (k.gan1 ? ' Điểm này cách ' + esc(k.gan1.ten) + ' ' + met(k.gan1.d) + '.' : '') + '</div></div>';
+    + '</tbody></table></div>' + (k.gan1 ? '<div class="mo" style="margin-top:4px">Điểm này cách ' + esc(k.gan1.ten) + ' ' + met(k.gan1.d) + '.</div>' : '') + '</div>';
 }
 function ghiChuVong() { return 'Mức tháng thứ 6, đo trên 220 shop đang bán (mở 2019 - 2026), mỗi shop được bỏ ra để đoán lại. Shop mới: cứ 2 shop thì 1 shop bán thật nằm trong khoảng thường gặp; 8 / 10 shop nằm trong × 0,78 đến × 1,6.'; }
 function tenCho(sn) { return sn.cho ? esc(sn.cho.ten) + ', cách ' + met(sn.cho.d) : 'không có trong 3 km (theo dữ liệu)'; }
