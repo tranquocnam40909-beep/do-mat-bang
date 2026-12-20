@@ -3285,6 +3285,7 @@ html.chonChup .kChon.kDaChon::before{content:attr(data-so);background:#16A34A;bo
         w.waShow(t); await choXong(w, t);
         var nc = d.getElementById('namCard'); if (t === 'sk' && nc && nc.classList.contains('gon')) { nc.classList.remove('gon'); w.dispatchEvent(new w.Event('resize')); }
         await thuVien; await ngu(1200);   // bieu do ve xong
+        if (!sc && t === 'cd' && tabs.length === 1) { try { var cdT = d.querySelector('#cd_hero .t'), cdS = cdT && cdT.querySelector('span'), cdK = d.querySelector('#wa-cd .head .kv'); if (cdT && cdK) sc = (cdK.textContent + (w.__cdTT && w.__cdTT.fC ? ' · ' + w.__cdTT.fC : '') + ' · ' + (cdT.firstChild.textContent || '') + (cdS ? ' · ' + cdS.textContent : '')).replace(/\s+/g, ' ').trim().slice(0, 190); } catch (e) {} }   // 20/12: anh chup Chi diem ghi dung gio ton cua Chi diem
         if (!sc) sc = ((d.getElementById('scope') || {}).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 140);
         for (var j = 0; j < ds.length; j++) {
           var it = ds[j]; if (it.t !== t) continue;
