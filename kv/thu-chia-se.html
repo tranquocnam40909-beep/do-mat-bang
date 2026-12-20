@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thử chia sẻ ảnh</title>
+<style>
+:root{--xanh:#15803D;--dam:#0F6B33;--nen:#F1F5EF;--chu:#132033;--mo:#5A6A78;--vien:#DCE5DA}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--nen);color:var(--chu);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px}
+header{background:linear-gradient(135deg,#16A34A,var(--dam));color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px}
+header h1{font-size:20px;margin:0 0 4px}
+header p{margin:0;font-size:14px;opacity:.92}
+.buoc{background:#fff;border:1px solid var(--vien);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.buoc b{color:var(--dam)}
+.nut{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--vien);border-radius:14px;padding:14px;margin-bottom:10px;font:inherit;color:inherit;cursor:pointer}
+.nut:active{background:#E8F3EA}
+.nut .so{flex:none;width:38px;height:38px;border-radius:50%;background:var(--xanh);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center}
+.nut .t{font-weight:700}
+.nut .p{font-size:13.5px;color:var(--mo)}
+.nut.xong{border-color:var(--xanh)}
+#kq{white-space:pre-wrap;background:#0F1F16;color:#D7F5DF;border-radius:14px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:72px;margin:14px 0 10px;overflow-wrap:anywhere}
+#chep{width:100%;padding:14px;border-radius:14px;border:0;background:var(--xanh);color:#fff;font:inherit;font-weight:800}
+#bao{position:fixed;left:16px;right:16px;bottom:18px;background:#132033;color:#fff;padding:12px 14px;border-radius:12px;font-size:14.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Thử chia sẻ ảnh trên màn to</h1><p>Trang thử, không có số liệu thật. Dùng để tìm cách chia sẻ không bị chớp.</p></header>
+<div class="buoc"><b>Cách thử:</b> mở trang này ở <b>màn to</b>. Bấm lần lượt từng nút bên dưới. Mỗi lần bảng chia sẻ hiện ra, anh nhìn khoảng 5 giây xem có chớp không rồi đóng lại (không cần gửi). Xong 6 nút, bấm <b>Sao chép kết quả</b> và dán cho em, kèm số của những nút <b>bị chớp</b>.</div>
+<button class="nut" data-k="1"><span class="so">1</span><span><span class="t">Cách app đang dùng</span><br><span class="p">Ảnh PNG lớn, có tiêu đề</span></span></button>
+<button class="nut" data-k="2"><span class="so">2</span><span><span class="t">Bỏ tiêu đề</span><br><span class="p">Ảnh PNG lớn, không kèm tiêu đề</span></span></button>
+<button class="nut" data-k="3"><span class="so">3</span><span><span class="t">Ảnh JPG</span><br><span class="p">Cùng ảnh, đổi sang JPG</span></span></button>
+<button class="nut" data-k="4"><span class="so">4</span><span><span class="t">Ảnh nhỏ</span><br><span class="p">PNG rộng 1.080 điểm</span></span></button>
+<button class="nut" data-k="5"><span class="so">5</span><span><span class="t">Chỉ chia sẻ chữ</span><br><span class="p">Không có ảnh, để so sánh</span></span></button>
+<button class="nut" data-k="6"><span class="so">6</span><span><span class="t">Sao chép ảnh</span><br><span class="p">Không mở bảng chia sẻ. Chép xong, anh mở Zalo hoặc LINE, nhấn giữ ô nhập tin rồi Dán</span></span></button>
+<div id="kq">Chưa bấm nút nào.</div>
+<button id="chep">Sao chép kết quả</button>
+</div>
+<div id="bao" hidden></div>
+<script>
+(function(){
+  var KQ=[], A={}, baoT=null;
+  function bao(s){var b=document.getElementById('bao');b.textContent=s;b.hidden=false;clearTimeout(baoT);baoT=setTimeout(function(){b.hidden=true},4000);}
+  function che(){ // may dang chay kieu gi
+    var m=function(q){try{return matchMedia(q).matches}catch(e){return false}};
+    var kieu=m('(display-mode: standalone)')?'app đã cài':(m('(display-mode: fullscreen)')?'toàn màn hình':'trình duyệt');
+    var ua=navigator.userAgent.replace(/^.*?(Android [0-9.]+).*?(Chrome\/[0-9.]+).*$/,'$1 · $2');
+    return 'Chế độ: '+kieu+' · màn '+innerWidth+'x'+innerHeight+' · '+ua;
+  }
+  function ve(){document.getElementById('kq').textContent=che()+'\n'+(KQ.length?KQ.join('\n'):'Chưa bấm nút nào.');}
+  // anh thu: mot the gia, kich thuoc nhu anh chup that
+  function taoAnh(W,H){var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),s=W/1182;
+    g.fillStyle='#F1F5EF';g.fillRect(0,0,W,H);
+    var gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#16A34A');gr.addColorStop(1,'#0F6B33');g.fillStyle=gr;g.fillRect(24*s,24*s,W-48*s,120*s);
+    g.fillStyle='#fff';g.font='bold '+(40*s)+'px sans-serif';g.fillText('ẢNH THỬ CHIA SẺ',52*s,98*s);
+    g.font=(22*s)+'px sans-serif';
+    for(var i=0;i<Math.floor((H-200*s)/(64*s));i++){var y=180*s+i*64*s;g.fillStyle=i%2?'#fff':'#E8F0E6';g.fillRect(24*s,y,W-48*s,56*s);g.fillStyle='#132033';g.fillText('Dòng thử số '+(i+1)+' · không phải số liệu thật',48*s,y+36*s);g.fillStyle='#15803D';g.fillRect(W-360*s,y+18*s,(120+((i*53)%180))*s,20*s);}
+    return c;}
+  function raBlob(c,loai,q){return new Promise(function(z){c.toBlob(z,loai,q)});}
+  var san=(async function(){var lon=taoAnh(2364,3000),nho=taoAnh(1080,1370);
+    A.png=await raBlob(lon,'image/png');A.jpg=await raBlob(lon,'image/jpeg',0.9);A.nho=await raBlob(nho,'image/png');})();
+  function tep(b,ten,loai){return new File([b],ten,{type:loai});}
+  // dem su kien cua trang trong luc bang chia se mo
+  var dem=null;
+  ['blur','focus','resize','pagehide','pageshow'].forEach(function(k){window.addEventListener(k,function(){if(dem)dem[k]=(dem[k]||0)+1;});});
+  document.addEventListener('visibilitychange',function(){if(dem){var k=document.hidden?'an':'hien';dem[k]=(dem[k]||0)+1;}});
+  function tom(d){var T={blur:'mất tiêu điểm',focus:'lấy lại tiêu điểm',resize:'đổi cỡ',an:'ẩn trang',hien:'hiện trang',pagehide:'rời trang',pageshow:'vào trang'},o=[];for(var k in T)if(d[k])o.push(T[k]+' '+d[k]);return o.length?o.join(', '):'trang không nhận sự kiện nào';}
+  async function chay(k,nut){
+    await san; var ten={1:'Cách app đang dùng',2:'Bỏ tiêu đề',3:'Ảnh JPG',4:'Ảnh nhỏ',5:'Chỉ chữ',6:'Sao chép ảnh'}[k], t0=Date.now(), kq='';
+    dem={};
+    try{
+      if(k==='6'){ if(!navigator.clipboard||!window.ClipboardItem) throw new Error('máy không cho chép ảnh');
+        await navigator.clipboard.write([new ClipboardItem({'image/png':A.nho})]); kq='đã chép ảnh'; bao('Đã chép ảnh. Mở Zalo hoặc LINE, nhấn giữ ô nhập tin rồi Dán.'); }
+      else { var d;
+        if(k==='1') d={files:[tep(A.png,'thu_chia_se.png','image/png')],title:'Sức Khỏe STR'};
+        if(k==='2') d={files:[tep(A.png,'thu_chia_se.png','image/png')]};
+        if(k==='3') d={files:[tep(A.jpg,'thu_chia_se.jpg','image/jpeg')]};
+        if(k==='4') d={files:[tep(A.nho,'thu_chia_se_nho.png','image/png')]};
+        if(k==='5') d={text:'Thử chia sẻ chữ từ app Sức Khỏe STR'};
+        if(d.files&&!(navigator.canShare&&navigator.canShare(d))) throw new Error('máy không cho chia sẻ tệp');
+        await navigator.share(d); kq='đã chọn nơi gửi'; }
+    }catch(e){ kq=(e&&e.name==='AbortError')?'đã đóng bảng':('lỗi: '+(e&&e.message||e)); }
+    var d2=dem; dem=null; nut.classList.add('xong');
+    KQ.push('Nút '+k+' ('+ten+'): '+kq+' sau '+((Date.now()-t0)/1000).toFixed(1)+' giây · '+tom(d2)); ve();
+  }
+  [].forEach.call(document.querySelectorAll('.nut'),function(n){n.addEventListener('click',function(){chay(n.getAttribute('data-k'),n);});});
+  document.getElementById('chep').addEventListener('click',function(){var t=document.getElementById('kq').textContent;
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){bao('Đã chép kết quả, anh dán cho em.');},function(){var r=document.createRange();r.selectNodeContents(document.getElementById('kq'));var s=getSelection();s.removeAllRanges();s.addRange(r);bao('Anh nhấn giữ phần chữ đang chọn để sao chép.');});});
+  ve();
+})();
+</script>
+</body>
+</html>
