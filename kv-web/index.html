@@ -2052,6 +2052,7 @@ function namRender(r){
 #wa-cd .cuon{overflow-x:auto}
 #wa-cd .mo.s{color:var(--red);font-weight:600}
 #wa-cd .mo.g{color:var(--dgrn)}
+#wa-cd .ck .dtn{display:block;font-size:12px;font-weight:600;opacity:.8;margin:-2px 0 4px}
 #wa-cd .sp5 .tn .cl,#wa-cd .sp5 .tn .pl{display:inline-block;line-height:1.5}
 #wa-cd .cl{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;white-space:nowrap;background:var(--dgrn);color:#fff}
 #wa-cd .hd .g{color:var(--dgrn);font-weight:700}
@@ -2211,7 +2212,7 @@ const ngd=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'lần trước';
 const tdS=s=>(D.td[s]||{})[K]||[0,0,[]];
 const xl=(n,x)=>{if(!n)return '';const p=x/n*100;return `<span class="xl ${p<30?'x0':p<60?'x1':'x2'}">Lần trước xử lý ${vn(p)}%</span>`};
 function chon(){
- $('#cd_chon').innerHTML=['M','F'].map(k=>`<button type="button" role="tab" aria-selected="${k===K}" class="ck ${k}${k===K?' on':''}" data-k="${k}"><span class="nh">${k==='M'?'FMCG':'FRESH'}<i>${k===K?'đang xem':'bấm để xem'}</i></span><span class="dt">${vn(tong(D.kv,k),1)} <small>tr/ngày</small></span><span class="ts">${tomt(sum(D.kv,k,'mat'),sum(D.kv,k,'von'),sum(D.kv,k,'chv'),demDS(Object.keys(D.st),k))}</span></button>`).join('');
+ $('#cd_chon').innerHTML=['M','F'].map(k=>`<button type="button" role="tab" aria-selected="${k===K}" class="ck ${k}${k===K?' on':''}" data-k="${k}"><span class="nh">${k==='M'?'FMCG':'FRESH'}<i>${k===K?'đang xem':'bấm để xem'}</i></span><span class="dt">${vn(tong(D.kv,k),1)} <small>tr</small></span><span class="dtn">${k==='M'&&!M.ng835?'bán TB/ngày · tính theo giá nhập':'doanh thu TB/ngày · 7&nbsp;ngày&nbsp;qua'}</span><span class="ts">${tomt(sum(D.kv,k,'mat'),sum(D.kv,k,'von'),sum(D.kv,k,'chv'),demDS(Object.keys(D.st),k))}</span></button>`).join('');
 }
 function cay(){
  $('#wa-cd').dataset.k=K;window.__cdK=K;chon();
