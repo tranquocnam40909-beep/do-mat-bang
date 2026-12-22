@@ -1894,6 +1894,7 @@ function namRender(r){
 
 
 <!-- ===== 21/12/2026 (anh Nam gat mau Chi diem ban 5): TAB CHI DIEM giao dien moi (cay nganh -> ma, dut hang / tien ket / chuyen duoc, viec can lam ngay, hang Tet rieng, lan truoc xu ly).
+     22/12 (anh Nam gat): FRESH them HANG CHU LUC, nganh va ma xep theo nguy co mat doanh thu hom nay.
      So do may tram tinh (REALTIME\cd_chay.py + cd_tinh.py ve2 -> kho_data.chidiem_kv loai APP); o day chi doc va ve, khong tinh lai. ===== -->
 <style id="cdCss">
 #wa-cd{color-scheme:light;--ink:#132033;--mut:#5A6A78;--line:#E2E9DF;--thead:#F6F9F4;--grn:#16A34A;--dgrn:#15803D;--grnb:#E8F6EC;
@@ -2057,6 +2058,13 @@ function namRender(r){
 #wa-cd .tetb td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
 #wa-cd .cuon{overflow-x:auto}
 #wa-cd .mo.s{color:var(--red);font-weight:600}
+#wa-cd .mo.g{color:var(--dgrn)}
+#wa-cd .sp5 .tn .cl,#wa-cd .sp5 .tn .pl{display:inline-block;line-height:1.5}
+#wa-cd .cl{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;white-space:nowrap;background:var(--dgrn);color:#fff}
+#wa-cd .hd .g{color:var(--dgrn);font-weight:700}
+#wa-cd .clh{font-size:12.5px;background:var(--grnb);border-radius:10px;padding:7px 10px;color:var(--ink)}
+#wa-cd .clh b{color:var(--dgrn)}
+#wa-cd .sp5.c>summary{border-left:3px solid var(--dgrn)}
 #wa-cd{background:transparent;padding:0;color:var(--ink);font:400 14px/1.5 "Be Vietnam Pro",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left;display:flex;flex-direction:column;gap:11px}
 #wa-cd .tetb th{text-transform:none;background:none;letter-spacing:0;color:var(--mut);font-size:11px;font-weight:700}#wa-cd *{box-sizing:border-box;min-width:0}#wa-cd .cdcho{padding:28px 16px;text-align:center;color:var(--mut);font-weight:600}#wa-cd .cdcho button{font:inherit;font-weight:800;color:#fff;background:var(--dgrn);border:0;border-radius:10px;padding:8px 16px;margin-left:8px;cursor:pointer}
 @media (max-width:599px){#wa-cd .con{padding-left:6px;margin-left:4px}#wa-cd .con .con{border-left:0;padding-left:0;margin-left:0}#wa-cd summary{padding:9px 8px;gap:8px}#wa-cd .sk{grid-template-columns:repeat(2,minmax(0,1fr))}#wa-cd .ck{padding:12px}#wa-cd .ck .dt{font-size:21px}#wa-cd .ck .nh i{display:none}}
@@ -2088,7 +2096,28 @@ function tomt(mat,von,chv,c){
 const nguon=r=>(Array.isArray(r[11])?r[11]:[]).slice().sort((a,b)=>b[3]-a[3]||a[1]-b[1]);
 // shop cùng cụm đang tồn vượt mã này (khi Chỉ điểm chưa ghép cặp)
 function cumDu(st,gi,sp){if(st==null||gi==null)return[];const k=(D.kv[K][gi]||{sp:[]}).sp.find(x=>x[0]===sp),du=(k&&k[11]&&k[11].du)||[];return du.filter(d=>CUM[d[0]]===CUM[+st]&&d[0]!==+st).slice(0,2)}
+const CLx=r=>!!(r[14]>0);
+const haoCao=(h,tb)=>h!=null&&h>=Math.max(tb+8,tb*1.5)&&h>=8;
+// bậc: 1 đứt · 2 thiếu hôm nay · 3 tồn âm · 4 hủy cao hoặc dư · 5 đủ
+const giao=r=>r[19]>=6, them1=r=>Math.max(r[4]-r[17],0), thieu0=r=>r[4]*r[16];
+const TTCL=r=>r[20]===1?['Đứt hàng','p1']:r[20]===2?[`Thiếu ${vn(r[16]*100)}% sức bán hôm nay`,'p1']:r[20]===3?['Tồn âm','p5']:r[20]===4&&r[7]===3?['Tồn vượt','p3']:r[20]===4?['Hủy cao','p3']:r[7]===1?['Vừa đủ hôm nay','p0']:['Đủ','p0'];
+const huyC=(r,gi,st)=>haoCao(r[10],(obj(st)[K][gi]||{}).tb||0);
+function hanhCL(r,gi,st){
+ const b=r[20],g=nguon(r)[0];
+ if(b<=2){const lay=g?`Lấy ${sl1(g[2])} từ ${g[0]} ${esc(NAME(g[0]))}. `:'';
+  if(huyC(r,gi,st))return `<span class="r">→</span> ${lay}Hủy đang ${vn(r[10])}%: xử lý bảo quản trước khi tăng đơn`;
+  const sb=sl1(r[4]<10?Math.round(r[4]*10)/10:Math.round(r[4]));
+  if(!giao(r))return `<span class="r">→</span> ${lay}Hàng không về hằng ngày: đặt thêm ${sl1(r[8])} cho đủ tới lần giao sau`;
+  if(r[17]<=0)return `<span class="r">→</span> ${lay}Sáng nay chưa nhập: kiểm hàng về, đặt đủ ${sb}/ngày`;
+  if(them1(r)>.05)return `<span class="r">→</span> ${lay}Đặt đủ ${sb}/ngày (sáng nay nhập ${sl1(r[17])})`;
+  return `<span class="r">→</span> ${lay}Nhập đủ sức bán mà vẫn cạn: kiểm bán sỉ, tồn thật, bổ sung trong ngày`;}
+ if(b===3)return '→ Tồn âm: kiểm phiếu nhập, chuyển mã';
+ if(r[7]===3)return `<span class="a">→</span> Giữ đơn đặt, đẩy trưng bày, bán chủ động${g?` · chia ${sl1(g[2])} cho ${g[0]} ${esc(NAME(g[0]))}`:''}`;
+ if(b===4)return `<span class="a">→</span> Hủy + MMKK ${vn(r[10])}%: kiểm bảo quản, giảm giá sớm, không cắt hàng`;
+ return '<span class="g">→</span> '+(r[7]===1?'Vừa đủ bán hôm nay: giữ đơn, không giảm':'Đủ hàng: giữ tồn, không giảm đơn');
+}
 function hanh(r,isKV,gi,st){
+ if(!isKV&&fresh()&&CLx(r)&&st!=null)return hanhCL(r,gi,st);
  const tt=r[7],sl=r[8],g=nguon(r)[0],fr=fresh(),c=(!g&&(tt===1||tt===2))?cumDu(st,gi,r[0]):[];
  if(isKV)return (sl||r[10])?`${sl?`<span class="r">${vn(sl)} ST sắp đứt</span>`:''}${sl&&r[10]?' · ':''}${r[10]?`<span class="a">${vn(r[10])} ST tồn vượt</span>`:''}`:'';
  if(tt===1||tt===2)return g?`<span class="r">→</span> Lấy ${sl1(g[2])} từ ${g[0]} ${esc(NAME(g[0]))}`:(c.length?`<span class="r">→</span> Lấy từ ${c[0][0]} ${esc(NAME(c[0][0]))} (cùng cụm, đang tồn vượt)`:`<span class="r">→</span> ${fr?'Tăng đơn đặt':'Đặt kho'} ${sl1(sl)}`);
@@ -2101,6 +2130,7 @@ function hanh(r,isKV,gi,st){
 }
 function tienSP(r,isKV){
  const [,,v,,,,,tt,,,,,imp]=r;
+ if(!isKV&&fresh()&&CLx(r)&&r[20]<=2&&v*r[16]>=500)return `<b style="color:var(--red)">${tien(v*r[16])}</b><small>nguy cơ mất hôm nay</small>`;
  if(!isKV&&tt===2)return `<b style="color:var(--red)">${tien(imp)}</b><small>mất bán/ngày</small>`;
  if(!isKV&&tt===3)return `<b style="color:var(--amb)">${tien(imp)}</b><small>tiền kẹt</small>`;
  return `${tien(v)}<small>${fresh()?'doanh thu/ngày':'bán/ngày (giá nhập)'}</small>`;
@@ -2108,9 +2138,13 @@ function tienSP(r,isKV){
 // ngành
 // điểm cần xử lý = 30 ngày đứt hàng + tiền kẹt (tr)
 const diem=(mat,von)=>(mat||0)*30+(von||0);
+function tomF(n,key){const d=key==='kv'?'lượt':'mã',a=[];
+ if(n.cld1)a.push(`<span class="mo r">Chủ lực đứt ${vn(n.cld1)} ${d}</span>`);if(n.clt)a.push(`<span class="mo r">Chủ lực thiếu ${vn(n.clt)} ${d}</span>`);
+ if(n.rui>=.001)a.push(`<span class="mo r">nguy cơ mất ${tien(n.rui*1e6)} hôm nay</span>`);if(n.von>=.05)a.push(`<span class="mo a">Tiền kẹt ${tien(n.von*1e6)}</span>`);
+ return a.join('')||'<span class="pl p0">Ổn</span>'}
 function nganh(o,key){
  const a=o[K],t=tong(o,K),mx=Math.max(...a.map(n=>n.dt));
- return a.map((n,i)=>[n,i]).sort((x,y)=>diem(y[0].mat,y[0].von)-diem(x[0].mat,x[0].von)).map(([n,i])=>`<details class="ng4" data-i="${i}" data-key="${key}"><summary><span class="t"><span class="tn">${esc(n.n)}</span><span class="ts">${(n.mat>=.05||n.von>=.5||n.hs||n.ts)?tomt(n.mat,n.von,n.chv,key==='kv'?[n.hs,n.het,n.ts,n.th-n.het]:[n.hs,n.hs,n.ts,n.ts]):'<span class="pl p0">Ổn</span>'}</span><span class="bar"><i style="width:${(n.dt/mx*100).toFixed(1)}%"></i></span><span class="ts"><span>${vn(n.dt/t*100,1)}% doanh thu${n.tet>=.5?` · hàng Tết ${trr(n.tet)} để riêng`:''}</span></span></span><span class="v">${vn(n.dt,1)} tr<small>/ngày</small></span></summary><div class="con"></div></details>`).join('');
+ return a.map((n,i)=>[n,i]).sort((x,y)=>fresh()&&x[0].rui!=null?((y[0].rui||0)-(x[0].rui||0)||(y[0].von||0)-(x[0].von||0)):diem(y[0].mat,y[0].von)-diem(x[0].mat,x[0].von)).map(([n,i])=>`<details class="ng4" data-i="${i}" data-key="${key}"><summary><span class="t"><span class="tn">${esc(n.n)}</span><span class="ts">${fresh()&&n.rui!=null?tomF(n,key):(n.mat>=.05||n.von>=.5||n.hs||n.ts)?tomt(n.mat,n.von,n.chv,key==='kv'?[n.hs,n.het,n.ts,n.th-n.het]:[n.hs,n.hs,n.ts,n.ts]):'<span class="pl p0">Ổn</span>'}</span><span class="bar"><i style="width:${(n.dt/mx*100).toFixed(1)}%"></i></span><span class="ts"><span>${vn(n.dt/t*100,1)}% doanh thu${n.tet>=.5?` · hàng Tết ${trr(n.tet)} để riêng`:''}</span>${key!=='kv'&&fresh()&&n.cl?`<span class="mo g">Chủ lực ${n.cl} mã · ${vn(n.clp)}% doanh thu ngành</span>`:''}</span></span><span class="v">${vn(n.dt,1)} tr<small>/ngày</small></span></summary><div class="con"></div></details>`).join('');
 }
 // sản phẩm
 const UU={2:0,1:1,3:2};
@@ -2118,14 +2152,17 @@ function sanpham(o,key,i,loc){
  const n=o[K][i],isKV=key==='kv',all=n.sp.map((r,j)=>[r,j]);
  const can=isKV?all.filter(([r])=>r[8]||r[10]):all.filter(([r])=>r[7]>=1&&r[7]<=3).sort((x,y)=>UU[x[0][7]]-UU[y[0][7]]||y[0][12]-x[0][12]);
  const kiem=isKV?[]:all.filter(([r])=>r[7]>=4&&r[7]<=6),tet=all.filter(([r])=>r[7]===7);
- const ds={can,kiem,tet,all}[loc]||all;
- const bt=`<div class="loc" data-key="${key}" data-i="${i}">${[['can',(isKV?'Có ST sắp đứt / tồn vượt ':'Cần xử lý ')+can.length],...(kiem.length?[['kiem','Cần kiểm '+kiem.length]]:[]),...(tet.length?[['tet','Hàng Tết '+tet.length]]:[]),['all','Tất cả '+all.length]].map(([v,l])=>`<button type="button" data-loc="${v}" class="${v===loc?'on':''}">${l}</button>`).join('')}</div>`;
+ const cl=(!isKV&&fresh())?all.filter(([r])=>CLx(r)).sort((x,y)=>x[0][20]-y[0][20]||x[0][14]-y[0][14]):[];
+ const ds={can,kiem,tet,all,cl}[loc]||all;
+ const bt=`<div class="loc" data-key="${key}" data-i="${i}">${[...(cl.length?[['cl','Chủ lực '+cl.length]]:[]),['can',(isKV?'Có ST sắp đứt / tồn vượt ':'Cần xử lý ')+can.length],...(kiem.length?[['kiem','Cần kiểm '+kiem.length]]:[]),...(tet.length?[['tet','Hàng Tết '+tet.length]]:[]),['all','Tất cả '+all.length]].map(([v,l])=>`<button type="button" data-loc="${v}" class="${v===loc?'on':''}">${l}</button>`).join('')}</div>`;
  if(!ds.length)return bt+'<div class="rong">Không có mã nào cần xử lý</div>';
  const nth=ds.filter(([r])=>r[7]===1||r[7]===2).length,tth=isKV?0:(n.hs||0)+(n.ts||0);
  const ghi=(loc==='can'&&!isKV&&tth>nth)?`<div class="rong" style="padding:4px 6px">Hiện ${nth}/${tth} mã đứt, sắp đứt (ưu tiên mã đứt, bán nhiều)</div>`:'';
- return bt+ghi+ds.map(([r,j])=>{
-  const [,ten,,pc,sb,ton,nd,tt]=r,[tl,cl]=TT[tt]||TT[0],h=hanh(r,isKV,i,isKV?null:key);
-  return `<details class="sp5" data-j="${j}"><summary><span class="t"><span class="tn">${esc(ten)} ${isKV?'':`<span class="pl ${cl}">${tl}</span>`}</span><span class="ts">bán ${vn(sb,sb<10?1:0)}/ngày · tồn ${ton==null?'chưa có':sl1(ton)} · đủ ${NDT(nd)}</span>${h?`<span class="hd">${h}</span>`:''}</span><span class="v">${tienSP(r,isKV)}</span></summary><div class="ct"></div></details>`;
+ const clh=loc==='cl'?`<div class="clh"><b>${n.cl} mã chủ lực</b> tạo <b>${vn(n.clp)}%</b> doanh thu ngành tại siêu thị. Xếp theo việc cần làm: đứt, thiếu hôm nay, tồn âm, hủy cao hoặc dư, rồi tới đủ hàng. Số # là hạng doanh thu trong ngành.</div>`:'';
+ return bt+clh+ghi+ds.map(([r,j])=>{
+  const [,ten,,pc,sb,ton,nd,tt]=r,[tl,cl]=(!isKV&&fresh()&&CLx(r))?TTCL(r):(TT[tt]||TT[0]),h=hanh(r,isKV,i,isKV?null:key);
+  const c1=!isKV&&fresh()&&CLx(r);
+  return `<details class="sp5${c1?' c':''}" data-j="${j}"><summary><span class="t"><span class="tn">${esc(ten)} ${c1?`<span class="cl">Chủ lực #${r[14]}</span> `:''}${isKV?'':`<span class="pl ${cl}">${tl}</span>`}</span><span class="ts">bán ${vn(sb,sb<10?1:0)}/ngày · tồn ${ton==null?'chưa có':sl1(ton)} · đủ ${NDT(nd)}</span>${h?`<span class="hd">${h}</span>`:''}</span><span class="v">${tienSP(r,isKV)}</span></summary><div class="ct"></div></details>`;
  }).join('');
 }
 // sức khỏe + lấy ở đâu
@@ -2140,8 +2177,22 @@ function goiyKV(r,gi){
  if(du.length)out.push(`<div><span class="k kday">Tồn vượt</span><span class="dsst">${du.slice(0,5).map(([st,imp,nd])=>`<p>${nhay(st,gi,sp)} <span class="ma">tiền kẹt ${tien(imp)}</span> · đủ ${nd>=900?'không bán':vn(nd)+' ngày'}</p>`).join('')}${(o.ndu||0)>5?`<p>và ${vn(o.ndu-5)} siêu thị khác</p>`:''}</span></div>`);
  return out.join('')||`<div><span class="k kkho">Ổn</span><span>Không siêu thị nào sắp đứt hay tồn vượt mã này</span></div>`;
 }
+function goiyCL(r,gi,st){
+ const b=r[20],ds=nguon(r).slice(0,3),tb=(obj(st)[K][gi]||{}).tb||0,out=[];
+ if(b<=2){
+  out.push(`<div><span class="k" style="background:var(--redb);color:var(--red)">${b===1?'Đứt':'Thiếu'}</span><span>Sức bán <b>${sl1(Math.round(r[4]*10)/10)}</b>/ngày. Sáng nay nhập <b>${sl1(r[17])}</b>, đã bán ${sl1(r[18])}, còn ${sl1(Math.max(r[5],0))}. Thiếu khoảng <b>${sl1(Math.round(thieu0(r)*10)/10)}</b> cho hôm nay, nguy cơ mất <b>${tien(r[2]*r[16])}</b>.</span></div>`);
+  ds.forEach(g=>out.push(`<div><span class="k kst">${g[3]?'Cùng cụm':'Trong KV'}</span><span>Lấy <b>${sl1(g[2])}</b> từ <b>${esc(g[0])} - ${esc(NAME(g[0]))}</b> (bên đó tồn vượt)</span></div>`));
+  out.push(`<div><span class="k kkho">Đơn tới</span><span>${hanhCL(r.map((x,i)=>i===11?[]:x),gi,st).replace(/^<span class="r">→<\/span> /,'')}</span></div>`);
+  return out.join('')}
+ if(b===3)return `<div><span class="k kday">Kiểm</span><span>Tồn âm: kiểm phiếu nhập, chuyển mã. Chưa biết tồn thật nên chưa kết luận thiếu hay đủ.</span></div>`;
+ if(r[7]===3)return ds.map(g=>`<div><span class="k kst">Chia bớt</span><span>Chia <b>${sl1(g[2])}</b> cho <b>${esc(g[0])} - ${esc(NAME(g[0]))}</b> (bên đó sắp đứt)</span></div>`).join('')
+  +`<div><span class="k kkho">Không cắt</span><span>Hàng chủ lực: giữ đơn đặt, đẩy trưng bày, bán chủ động. Chỉ giảm khi dư nhiều ngày liền.</span></div>`;
+ if(b===4)return `<div><span class="k kday">Hủy cao</span><span>Hủy + MMKK <b>${vn(r[10])}%</b>, ngành ${vn(tb)}%: kiểm bảo quản, giảm giá sớm cuối ngày. Không cắt hàng chủ lực.</span></div>`;
+ return `<div><span class="k kkho">Giữ nhịp</span><span>${r[7]===1?`Hàng còn ${sl1(r[5])} và đã bán ${sl1(r[18])}, vừa đủ sức bán hôm nay: giữ đơn, không giảm`:`Hàng chủ lực đủ ${NDT(r[6])} bán: giữ tồn, không giảm đơn`}</span></div>`;
+}
 function goiy(r,isKV,gi,st){
  if(isKV)return goiyKV(r,gi);
+ if(fresh()&&CLx(r)&&st!=null)return goiyCL(r,gi,st);
  const [,,,,sb,ton,nd,tt,sl,dd,hm]=r,ds=nguon(r).slice(0,3),fr=fresh();
   if(tt===1||tt===2){const con=sl-ds.reduce((z,g)=>z+g[2],0),c=ds.length?[]:cumDu(st,gi,r[0]);
   return c.map(d=>`<div><span class="k kst">Cùng cụm</span><span>Chưa có cặp chuyển. <b>${d[0]} - ${esc(NAME(d[0]))}</b> đang tồn vượt mã này (đủ ${d[2]>=900?'không bán':vn(d[2])+' ngày'}): gọi lấy trước khi đặt kho</span></div>`).join('')+ds.map(g=>`<div><span class="k kst">${g[3]?'Cùng cụm':'Trong KV'}</span><span>Lấy <b>${sl1(g[2])}</b> từ <b>${esc(g[0])} - ${esc(NAME(g[0]))}</b> (bên đó tồn vượt)</span></div>`).join('')
@@ -2155,7 +2206,7 @@ function goiy(r,isKV,gi,st){
 function chitiet(r,isKV,gi,st){
  const [,,v,pc,sb,ton,nd,tt,sl,dd,hm]=r,fr=fresh(),dv=fr?'':' (đơn vị)';
  const sk=[[fr?'Doanh thu/ngày':'Bán/ngày (giá nhập)',tien(v)],['Bán/ngày'+dv,vn(sb,sb<10?1:0)],[isKV?'Tồn tại các siêu thị':'Tồn tại siêu thị',ton==null?'chưa có':sl1(ton)],
-  ...(fr?[]:[['Đang trên đường về',sl1(dd||0)]]),[fr?'Đủ bán':'Đủ bán (cả hàng đang về)',NDT(nd)],['Tỷ trọng trong ngành',vn(pc,1)+'%'],...(!fr&&r[13]!=null?[['Chuẩn tồn POS',vn(r[13])+' ngày']]:[]),...(fr&&!isKV?[['Hủy + MMKK / nhập',(hm==null?0:vn(hm))+'%']]:[])];
+  ...(fr?[]:[['Đang trên đường về',sl1(dd||0)]]),[fr?'Đủ bán':'Đủ bán (cả hàng đang về)',NDT(nd)],['Tỷ trọng trong ngành',vn(pc,1)+'%'],...(!fr&&r[13]!=null?[['Chuẩn tồn POS',vn(r[13])+' ngày']]:[]),...(fr&&!isKV?[['Hủy + MMKK / nhập',(hm==null?0:vn(hm))+'%']]:[]),...(fr&&!isKV&&CLx(r)?[['Hạng doanh thu trong ngành','#'+r[14]],['Nhập sáng nay',sl1(r[17])],['Đã bán sáng nay',sl1(r[18])],['Bán / nhập 7 ngày',r[15]==null?'chưa có':vn(r[15])+'%']]:[])];
  return `<div><h4>Sức khỏe sản phẩm${isKV?' · cộng cả khu vực':''}</h4><div class="sk">${sk.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div></div><div><h4>${isKV?'Siêu thị nào':'Lấy hàng ở đâu'}</h4><div class="g7">${goiy(r,isKV,gi,st)}</div></div>`;
 }
 const obj=key=>key==='kv'?D.kv:D.st[key];
@@ -2172,7 +2223,7 @@ function chon(){
 function cay(){
  $('#wa-cd').dataset.k=K;window.__cdK=K;chon();
  const top=D.top[K];
- const viec=top.map((t,x)=>{const r=D.st[t.st][K][t.g].sp[t.j],du=t.tt===3,[tl,cl]=TT[t.tt];
+ const viec=top.map((t,x)=>{const r=D.st[t.st][K][t.g].sp[t.j],du=t.tt===3,[tl,cl]=fresh()&&CLx(r)?TTCL(r):TT[t.tt];
   return `<button type="button" class="vi${du?' du':''}" data-st="${t.st}" data-g="${t.g}" data-j="${t.j}"><span class="n">${x+1}</span><span class="t"><span class="tn">${esc(t.ten)} <span class="pl ${cl}">${tl}</span></span><span class="ts">${t.st} - ${esc(NAME(t.st))} · ${esc(t.ng)}</span><span class="hd">${hanh(r,false,t.g,t.st)}</span></span><span class="v">${tienSP(r,false)}</span></button>`}).join('');
  const dst=s=>diem(ma(D.st[s]),vo(D.st[s]));
  const cums=M.cum.map(([c,a])=>{a=a.filter(s=>D.st[s]).sort((x,y)=>dst(y)-dst(x));
@@ -2197,7 +2248,7 @@ function cay(){
 function fill(d){
  const c=d.querySelector(':scope>.con,:scope>.ct');if(!c||c.dataset.ok||d.classList.contains('cum'))return;c.dataset.ok=1;
  if(d.classList.contains('st2')){const t=tdS(d.dataset.key);c.innerHTML=(t[0]?`<div class="dong">Từ ${ngd((M.tdTu||{})[K==='M'?'FM':'FR'])}: <b>${vn(t[0])}</b> việc, đã hết <b>${vn(t[1])}</b>, còn tồn đọng <b>${vn(t[0]-t[1])}</b>${t[2].length?`, nặng nhất: ${t[2].map(x=>esc(x[1])).join(' · ')}`:''}</div>`:'')+nganh(obj(d.dataset.key),d.dataset.key)}
- else if(d.classList.contains('ng4'))c.innerHTML=sanpham(obj(d.dataset.key),d.dataset.key,+d.dataset.i,'can');
+ else if(d.classList.contains('ng4')){const o=obj(d.dataset.key),n=o[K][+d.dataset.i];c.innerHTML=sanpham(o,d.dataset.key,+d.dataset.i,(d.dataset.key!=='kv'&&fresh()&&n.cl)?'cl':'can')}
  else if(d.classList.contains('sp5')){const g=d.closest('.ng4');c.innerHTML=chitiet(obj(g.dataset.key)[K][+g.dataset.i].sp[+d.dataset.j],g.dataset.key==='kv',+g.dataset.i,g.dataset.key==='kv'?null:g.dataset.key)}
 }
 const DOC1=['cum','st2','ng4','sp5'];
@@ -2207,6 +2258,8 @@ document.addEventListener('toggle',e=>{
  const box=(cl==='cum'||cl==='st2')?$('#cd_cay'):d.parentElement;
  box.querySelectorAll('details.'+cl+'[open]').forEach(x=>{if(x!==d&&!x.contains(d)&&!d.contains(x))x.open=false});
 },true);
+// mở đúng mã j trong ngành g; mã không nằm ở nút đang chọn thì chuyển sang "Tất cả"
+function moSP(g,j){let p=g.querySelector(`:scope>.con>.sp5[data-j="${j}"]`);if(!p){g.querySelector(':scope>.con').innerHTML=sanpham(obj(g.dataset.key),g.dataset.key,+g.dataset.i,'all');p=g.querySelector(`:scope>.con>.sp5[data-j="${j}"]`)}return p?mo(p):g}
 function mo(d){if(d&&!d.open)d.open=true;fill(d);return d}
 document.addEventListener('click',e=>{
  if(!e.target.closest||!e.target.closest('#wa-cd'))return;
@@ -2217,12 +2270,12 @@ document.addEventListener('click',e=>{
  if(nb){e.preventDefault();const st=nb.dataset.st,gi=+nb.dataset.gi,s0=document.querySelector(`.st2[data-key="${st}"]`);if(!s0)return;
   const s=mo(s0);mo(s.closest('.cum'));const g=mo(s.querySelector(`:scope>.con>.ng4[data-i="${gi}"]`));
   const j=D.st[st][K][gi].sp.findIndex(r=>r[0]===nb.dataset.sp);let t=g;
-  if(j>=0){const p=g.querySelector(`:scope>.con>.sp5[data-j="${j}"]`);if(p)t=mo(p)}
+  if(j>=0)t=moSP(g,j);
   requestAnimationFrame(()=>{t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hl');void t.offsetWidth;t.classList.add('hl')});return}
  const v=e.target.closest('.vi');if(!v)return;
  const s=mo(document.querySelector(`.st2[data-key="${v.dataset.st}"]`));mo(s.closest('.cum'));
  const g=mo(s.querySelector(`:scope>.con>.ng4[data-i="${v.dataset.g}"]`));
- const p=mo(g.querySelector(`:scope>.con>.sp5[data-j="${v.dataset.j}"]`));
+ const p=moSP(g,v.dataset.j);
  requestAnimationFrame(()=>{p.scrollIntoView({behavior:'smooth',block:'center'});p.classList.remove('hl');void p.offsetWidth;p.classList.add('hl')});
 });
 document.addEventListener('input',e=>{if(e.target.id!=='cd_tim')return;const q=bo(e.target.value.trim());
@@ -2236,7 +2289,7 @@ function nap(o){
  M={cum:(o.CUMS||[]).filter(c=>cm[c]).map(c=>[c,cm[c]]),name:o.NAME||{},ngay:o.ngay||{},tdTu:o.tdTu||{},ng835:o.ng835!==false};
  Object.keys(cm).filter(c=>(o.CUMS||[]).indexOf(c)<0).forEach(c=>M.cum.push([c,cm[c]]));
  for(const k in CUM)delete CUM[k];M.cum.forEach(([c,a],i)=>a.forEach(s=>CUM[s]=i));cay();
- $('#cd_nguon').innerHTML=`<b>Cách hiểu:</b> <b>Đứt</b> N mã (M lượt): N = số mã khác nhau đang hết sạch hàng, M = số lần mã đó hết ở từng siêu thị (1 mã hết ở 5 shop = 1 mã, 5 lượt). <b>Đứt hàng mất</b> = sức bán/ngày × giá của các mã đang hết sạch hàng (FMCG theo giá nhập, FRESH theo doanh thu). <b>Sắp đứt</b> = còn hàng nhưng không đủ bán tới lần hàng về. <b>Tiền kẹt</b> FMCG = phần tồn vượt <b>chuẩn tồn POS của từng mã</b> × sức bán + 1 quy cách chia, × giá nhập; FRESH = giá trị tồn vượt 2 ngày bán (từ 100 nghìn/mã). <b>Chuyển được</b> = phần tiền kẹt đã có siêu thị sắp đứt nhận. <b>Hàng Tết</b> (bia, nước, quà Tết) không tính tồn vượt vì sức bán 7 ngày chưa có mùa Tết; đứt hàng, sắp đứt vẫn báo. Hàng đứng (gần như không bán) để riêng ở nút "Cần kiểm". <b>Lần trước xử lý</b> = việc báo lần trước, lần này đã hết vấn đề (có thể do shop làm hoặc hàng tự động về). <b>Nguồn:</b> FMCG POS 587 lúc ${esc(M.ngay.p587||'')}; FRESH tồn POS 402 lúc ${esc(M.ngay.ton||'')}, bán ${esc(M.ngay.ban||'')}; ${M.ng835?'doanh thu ngành FMCG POS 835 7 ngày':'doanh thu ngành FMCG lần này tạm tính bằng bán/ngày × giá nhập (chưa lấy được POS 835)'}.`;
+ $('#cd_nguon').innerHTML=`<b>Cách hiểu:</b> <b>Đứt</b> N mã (M lượt): N = số mã khác nhau đang hết sạch hàng, M = số lần mã đó hết ở từng siêu thị (1 mã hết ở 5 shop = 1 mã, 5 lượt). <b>Đứt hàng mất</b> = sức bán/ngày × giá của các mã đang hết sạch hàng (FMCG theo giá nhập, FRESH theo doanh thu). <b>Sắp đứt</b> = còn hàng nhưng không đủ bán tới lần hàng về. <b>Tiền kẹt</b> FMCG = phần tồn vượt <b>chuẩn tồn POS của từng mã</b> × sức bán + 1 quy cách chia, × giá nhập; FRESH = giá trị tồn vượt 2 ngày bán (từ 100 nghìn/mã). <b>Chuyển được</b> = phần tiền kẹt đã có siêu thị sắp đứt nhận. <b>Hàng Tết</b> (bia, nước, quà Tết) không tính tồn vượt vì sức bán 7 ngày chưa có mùa Tết; đứt hàng, sắp đứt vẫn báo. Hàng đứng (gần như không bán) để riêng ở nút "Cần kiểm". <b>Hàng chủ lực</b> (FRESH, từng siêu thị): các mã đầu bảng doanh thu 7 ngày, cộng lại tạo 80% doanh thu ngành tại siêu thị, bán từ 6/7 ngày trở lên. <b>Thiếu hôm nay</b> = sức bán/ngày trừ (tồn lúc kéo + đã bán sáng nay); tồn lúc kéo đã gồm hàng nhập trước giờ đó, chưa biết hàng về thêm sau giờ kéo. <b>Nguy cơ mất</b> = phần thiếu × doanh thu/ngày. Ngành nào nguy cơ mất hàng chủ lực lớn nhất đứng trước, bằng nhau thì xét tiền kẹt. <b>Lần trước xử lý</b> = việc báo lần trước, lần này đã hết vấn đề (có thể do shop làm hoặc hàng tự động về). <b>Nguồn:</b> FMCG POS 587 lúc ${esc(M.ngay.p587||'')}; FRESH tồn POS 402 lúc ${esc(M.ngay.ton||'')}, bán ${esc(M.ngay.ban||'')}; ${M.ng835?'doanh thu ngành FMCG POS 835 7 ngày':'doanh thu ngành FMCG lần này tạm tính bằng bán/ngày × giá nhập (chưa lấy được POS 835)'}.`;
 }
 window.cdVe=nap;
 if(0)Promise.resolve().catch(()=>{$('#cd_cay').innerHTML='<div class="rong">Không tải được số mẫu, tải lại trang giúp em</div>'});
