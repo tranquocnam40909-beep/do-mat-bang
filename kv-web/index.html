@@ -90,7 +90,7 @@
   A.luuLuc = 0; A.soCu = 0;   // gio cua so trong may dang hien (0 = so moi); soCu = gio so cu con tren man vi cap nhat hong
   function gui(job) {
     if (!K && !window.__MOCK) { cho.push(job); if (A.hienDN) A.hienDN(); return; }
-    var kh = job.req.f + '|' + job.req.ma + '|' + job.req.th, c = window.__MOCK ? null : docC(kh);
+    var kh = job.req.f + '|' + job.req.ma + '|' + job.req.th + '|' + new Date().getFullYear(), c = window.__MOCK ? null : docC(kh);
     if (c) {
       if (Date.now() - c.t < TUOI) { setTimeout(function () { trao(job, c.v); }, 0); return; }   // vua lay xong: khoi goi
       job.cu = c.s; job.cuT = c.t; if (!job.im) { A.luuLuc = Math.max(A.luuLuc, c.t); }
@@ -326,7 +326,7 @@ tr.tong td{font-weight:800;background:var(--grnb) !important}
     <h1>🏪 SỨC KHỎE SIÊU THỊ - BHX</h1>
     <div class="search-row">
       <input id="q" placeholder="Nhập User (xem tất cả) hoặc Mã siêu thị (xem 1 ST)" />
-      <select id="thang"></select><script>(function(){var s=document.getElementById('thang');var m=new Date().getMonth()+1;s.innerHTML='';for(var i=1;i<=m;i++){var o=document.createElement('option');o.value=i;o.textContent='Tháng '+i;if(i===m)o.selected=true;s.appendChild(o);}})();</script><button onclick="traCuu()">TRA CỨU</button>
+      <select id="thang"></select><script>(function(){var s=document.getElementById('thang');var m=new Date().getMonth()+1;s.innerHTML='';if(m<=3)for(var j=10;j<=12;j++){var p=document.createElement('option');p.value=j;p.textContent='Tháng '+j+'/'+(new Date().getFullYear()-1);s.appendChild(p);}for(var i=1;i<=m;i++){var o=document.createElement('option');o.value=i;o.textContent='Tháng '+i;if(i===m)o.selected=true;s.appendChild(o);}})();</script><button onclick="traCuu()">TRA CỨU</button>
     </div>
   </div>
   <div class="cell" id="namCard" style="display:none">
@@ -434,14 +434,15 @@ function renderDN(){ var el=document.getElementById('dnList'); if(!el) return; v
 var USER_ALL = '40909';
 if(window.Chart){Chart.defaults.devicePixelRatio=Math.max(2,window.devicePixelRatio||1);}
 function fmt(n){ return Number(n).toLocaleString('vi-VN'); }
+function tN(x){ return x<1?x+12:x; }   /* 27/12/2026: thang truoc cua thang 1 la thang 12 */
 function pct(x){ return (x>=0?'▲':'▼') + Math.abs(x*100).toFixed(1) + '%'; }
 function traCuu(){
   var q = document.getElementById('q').value.trim();
   if(!q){ return; }
   var thang = parseInt(document.getElementById('thang').value,10)||8;
   var laThangHT = (thang === (new Date().getMonth()+1));
-  var mh=document.getElementById('momTh'); if(mh) mh.innerHTML='MoM T'+thang+'▸T'+(thang-1);
-  var fr=document.getElementById('frMomTag'); if(fr) fr.textContent='ô tô màu = MoM T'+thang+'▸T'+(thang-1);
+  var mh=document.getElementById('momTh'); if(mh) mh.innerHTML='MoM T'+thang+'▸T'+tN(thang-1);
+  var fr=document.getElementById('frMomTag'); if(fr) fr.textContent='ô tô màu = MoM T'+thang+'▸T'+tN(thang-1);
   var _dk=laThangHT?('dự kiến tháng '+thang):('tháng '+thang);
   var _nt=document.getElementById('nhTitle'); if(_nt)_nt.textContent='◉ Sức khỏe các ngành hàng - '+_dk;
   var _ft=document.getElementById('frTitle'); if(_ft)_ft.textContent='◆ Sức khỏe FRESH - '+_dk;
@@ -459,15 +460,15 @@ function traCuu(){
       document.getElementById('lkLab').textContent = laThangHT?('LŨY KẾ 01 - '+p2(nq)+'/'+p2(thang)):('CẢ THÁNG '+thang);
       document.getElementById('lkVal').innerHTML = fmtTien2(k.lk_dt);
       var ckD=k.lk_dt-(k.ck_dt||0), ckP=(k.ck_dt>0)?(k.lk_dt/k.ck_dt-1):0;
-      document.getElementById('lkBad').innerHTML=(k.ck_dt>0)?(badge(ckD,ckP,true)+' <span class="momx">so cùng kỳ T'+(thang-1)+'</span>'):'';
+      document.getElementById('lkBad').innerHTML=(k.ck_dt>0)?(badge(ckD,ckP,true)+' <span class="momx">so cùng kỳ T'+tN(thang-1)+'</span>'):'';
       document.getElementById('lkSub').textContent=(laThangHT&&nq>0)?('trung bình '+fmtTien2(k.lk_dt/nq)+'/ngày'):'';
       document.getElementById('dkLab').textContent = laThangHT?('DỰ KIẾN HẾT T'+thang):('T'+thang+' ĐÃ CHỐT');
       var dkV = laThangHT? k.tong_dt : k.lk_dt;
       document.getElementById('dkVal').innerHTML = fmtTien2(dkV);
       var dkD=dkV-(k.truoc_dt||0), dkP=(k.truoc_dt>0)?(dkV/k.truoc_dt-1):0;
-      document.getElementById('dkBad').innerHTML=(laThangHT&&k.truoc_dt>0)?(badge(dkD,dkP,true)+' <span class="momx">so cả T'+(thang-1)+'</span>'):'';
-      document.getElementById('dkSub').textContent='T'+(thang-1)+' chốt '+fmtTien2(k.truoc_dt||0);
-      var momTxt=' <span class="momx">MoM T'+thang+'▸T'+(thang-1)+(laThangHT?' (dự kiến tháng)':'')+'</span>';
+      document.getElementById('dkBad').innerHTML=(laThangHT&&k.truoc_dt>0)?(badge(dkD,dkP,true)+' <span class="momx">so cả T'+tN(thang-1)+'</span>'):'';
+      document.getElementById('dkSub').textContent='T'+tN(thang-1)+' chốt '+fmtTien2(k.truoc_dt||0);
+      var momTxt=' <span class="momx">MoM T'+thang+'▸T'+tN(thang-1)+(laThangHT?' (dự kiến tháng)':'')+'</span>';
       document.getElementById('onVal').innerHTML=fmtTien2(k.dt_online);
       document.getElementById('onTyt').textContent=(k.online_share*100).toFixed(1)+'% tỷ trọng';
       document.getElementById('onBad').innerHTML=badge(absFromMom(k.dt_online,k.mom_online),k.mom_online,true)+momTxt;
@@ -534,12 +535,12 @@ function taiNhomLon(q, thang){
     h+='<svg viewBox="-80 -80 160 160" width="200" height="200" style="flex:none">'+svg+'</svg>';
     h+='<div style="font-size:13px;line-height:2.1">'+d.map(function(r){ var pc=tong>0?r.dk/tong*100:0; return '<div style="white-space:nowrap"><span style="display:inline-block;width:11px;height:11px;background:'+(MAU[r.nl]||'#888')+';border-radius:2px;margin-right:5px"></span>'+r.nl+' · <b>'+ty(r.dk)+'</b> ('+pc.toFixed(0)+'%)</div>'; }).join('')+'</div></div>';
     h+='<div style="margin-top:auto;border-top:1px solid #E6EBF0;padding-top:10px">';
-    h+='<div style="font-size:12px;font-weight:600;color:#5B6B7B;margin-bottom:6px">TĂNG TRƯỞNG - DK T'+thang+' so T'+(thang-1)+'</div>';
+    h+='<div style="font-size:12px;font-weight:600;color:#5B6B7B;margin-bottom:6px">TĂNG TRƯỞNG - DK T'+thang+' so T'+tN(thang-1)+'</div>';
     d.forEach(function(r){ var m=r.t7>0?(r.dk/r.t7-1)*100:null; var ab=(r.dk-r.t7)/1e9;
       h+='<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px"><span>'+r.nl+'</span><span style="color:'+((m===null||m>=0)?'#16A34A':'#E5484D')+';font-weight:600">'+(m===null?'MỚI':((m>=0?'+':'')+m.toFixed(1).replace('.',',')+'% ('+(ab>=0?'+':'-')+Math.abs(ab).toFixed(2).replace('.',',')+' tỷ)'))+'</span></div>';
       h+='<div style="height:9px;background:#F1F5F1;border-radius:4px;margin-bottom:2px"><div style="width:'+(max>0?(r.t7/max*100):0).toFixed(1)+'%;height:9px;background:#D3D1C7;border-radius:4px"></div></div>';
       h+='<div style="height:9px;background:#F1F5F1;border-radius:4px;margin-bottom:10px"><div style="width:'+(max>0?(r.dk/max*100):0).toFixed(1)+'%;height:9px;background:'+(MAU[r.nl]||'#16A34A')+';border-radius:4px"></div></div>'; });
-    h+='<div style="font-size:11px;color:#5B6B7B">Thanh xám = thực tế T'+(thang-1)+' · thanh màu = dự kiến T'+thang+' (cùng thang đo)</div>'; h+='</div>';
+    h+='<div style="font-size:11px;color:#5B6B7B">Thanh xám = thực tế T'+tN(thang-1)+' · thanh màu = dự kiến T'+thang+' (cùng thang đo)</div>'; h+='</div>';
     el.innerHTML=h;
   }).withFailureHandler(function(e){ el.innerHTML='<div style="color:#d92d20;font-size:12px">❌ '+e.message+'</div>'; }).layNhomLon(q, thang);
 }
@@ -791,7 +792,7 @@ function taiToanCanh(q, thang){
     var nq=r.nq||'';
     document.getElementById('tcTitle').childNodes[0].nodeValue='◉ Toàn cảnh '+R.length+' siêu thị ';
     try{ var sc0=document.getElementById('scope'); if(sc0 && sc0.innerHTML.indexOf('Tổng khu vực')>=0) sc0.innerHTML=sc0.innerHTML.replace(/Tổng khu vực \d+ siêu thị/,'Tổng khu vực '+R.length+' siêu thị'); }catch(eSc){}
-    document.getElementById('tcTag').textContent='lũy kế '+nq+' ngày đầu T'+thang+' · so cùng kỳ T'+(thang-3)+'- T'+(thang-1)+' của chính ST';
+    document.getElementById('tcTag').textContent='lũy kế '+nq+' ngày đầu T'+thang+' · so cùng kỳ T'+tN(thang-3)+'- T'+tN(thang-1)+' của chính ST';
     card.style.display='block';
     tcRender();
   }).withFailureHandler(function(e){ card.style.display='none'; }).layToanCanh(thang);
@@ -921,7 +922,7 @@ function vhSo(v){return Math.round(v).toLocaleString('vi-VN');}
 function vhNg(s){return s?String(s).slice(8,10)+'/'+String(s).slice(5,7):'';}
 function taiVanHanh(th){
  var sel=document.getElementById('vhThang');if(!sel)return;
- if(!sel.options.length){var n=new Date().getMonth()+1;for(var i=n;i>=1;i--){var o=document.createElement('option');o.value=i;o.textContent='Tháng '+i+'/2026';sel.appendChild(o);}
+ if(!sel.options.length){var n=new Date().getMonth()+1;for(var i=n;i>=1;i--){var o=document.createElement('option');o.value=i;o.textContent='Tháng '+i+'/'+new Date().getFullYear();sel.appendChild(o);}if(n<=3)for(var j=12;j>=10;j--){var p=document.createElement('option');p.value=j;p.textContent='Tháng '+j+'/'+(new Date().getFullYear()-1);sel.appendChild(p);}
   sel.addEventListener('change',function(){taiVanHanh(+sel.value);});}
  var thang=th||+sel.value||(new Date().getMonth()+1);sel.value=thang;
  if(__VH.raw[thang]){vhRender(thang);return;}
@@ -1279,10 +1280,11 @@ function namRender(r){
   var noLab='Nợ lũy kế T1 - T'+(LAST+1);
   var lastV=tot[LAST], conTien=tgtTot-cum, conNgay=0; for(var i=CUR;i<12;i++){ conNgay+=(i===CUR)?(NGAY[i]-NQ):NGAY[i]; } var dCan=conNgay>0?conTien/conNgay:0, k='';
   function nr(l,v){ return '<div class="r"><span>'+l+'</span><b>'+v+'</b></div>'; }
-  k+='<div class="nmc tg"><div class="l">🎯 Target năm '+nam+'</div><div class="v">'+nmF(tgtTot,1)+' <small>tỷ</small></div>'+nr('Đã giao T1 - T'+(LAST+1),nmF(tgGiao,1)+' tỷ')+nr('Còn lại T'+(LAST+2)+'- T12',nmF(tgCon,1)+' tỷ')+'</div>';
+  k+='<div class="nmc tg"><div class="l">🎯 Target năm '+nam+'</div><div class="v">'+nmF(tgtTot,1)+' <small>tỷ</small></div>'+nr('Đã giao T1 - T'+(LAST+1),nmF(tgGiao,1)+' tỷ')+(LAST<11?nr('Còn lại T'+(LAST+2)+'- T12',nmF(tgCon,1)+' tỷ'):nr('Kết quả',nmBd((cum>=tgtTot?'vượt ':'thiếu ')+nmF(Math.abs(cum-tgtTot),1)+' tỷ',cum>=tgtTot?'b-g':'b-r')))+'</div>';
   k+='<div class="nmc"><div class="l">Lũy kế năm</div><div class="v">'+nmF(cum,1)+' <small>tỷ</small></div>'+nr('Đạt target năm',nmBd(nmF(pctNam,1)+'%','b-g'))+nr('Thời gian',(LAST+1)+' tháng'+(full?'':' + '+NQ+' ngày'))+'</div>';
   k+='<div class="nmc"><div class="l">'+noLab+'</div><div class="v" style="color:'+(no<0?'var(--red)':'var(--dgrn)')+'">'+(no<0?'-':'+')+nmF(Math.abs(no),1)+' <small>tỷ</small></div>'+nr('Đạt target '+(LAST+1)+' tháng',nmF(pctGiao,1)+'%')+nr('Tháng vượt target',thangDat.length?thangDat.join(', '):'chưa có')+(full?'':nr('T'+(CUR+1)+' còn thiếu',nmF(thieuCur,1)+' tỷ'))+'</div>';
-  k+='<div class="nmc"><div class="l">Cần mỗi tháng còn lại</div><div class="v">'+nmF(can,1)+' <small>tỷ</small></div>'+nr('Còn phải chạy',nmF(conTien,1)+' tỷ')+nr('Trong',conNgay+' ngày · '+nmF(conThang)+' tháng')+nr('Mỗi ngày',nmF(dCan)+' tỷ')+nr('So T'+(LAST+1)+' ('+nmF(lastV,1)+')',nmBd((can>=lastV?'phải +':'chỉ cần -')+nmF(Math.abs(can/lastV-1)*100,1)+'%',can>lastV?'b-a':'b-g'))+'</div>';
+  if(CUR===11&&full) k+='<div class="nmc"><div class="l">Kết quả cả năm '+nam+'</div><div class="v">'+(cum>=tgtTot?'+':'-')+nmF(Math.abs(cum-tgtTot),1)+' <small>tỷ</small></div>'+nr('Thực bán',nmF(cum,1)+' tỷ')+nr('Target',nmF(tgtTot,1)+' tỷ')+nr('TB mỗi tháng',nmF(cum/12,1)+' tỷ')+nr('Tháng cuối T12',nmF(lastV,1)+' tỷ')+'</div>';
+  else k+='<div class="nmc"><div class="l">Cần mỗi tháng còn lại</div><div class="v">'+nmF(can,1)+' <small>tỷ</small></div>'+nr('Còn phải chạy',nmF(conTien,1)+' tỷ')+nr('Trong',conNgay+' ngày · '+nmF(conThang)+' tháng')+nr('Mỗi ngày',nmF(dCan)+' tỷ')+nr('So T'+(LAST+1)+' ('+nmF(lastV,1)+')',nmBd((can>=lastV?'phải +':'chỉ cần -')+nmF(Math.abs(can/lastV-1)*100,1)+'%',can>lastV?'b-a':'b-g'))+'</div>';
   var tbRows=lops.map(function(kk){ var nn=shopL[kk]||0; return nr(nmL(kk)+' · '+nn+' ST', nn?nmF(G[kk][LAST]/nn)+' tỷ':'-'); }).join('');
   k+='<div class="nmc"><div class="l">TB / siêu thị / tháng</div><div class="v">'+nmF(tbL)+' <small>tỷ</small></div>'+nr('T'+(LAST+1)+' so T1 ('+nmF(tb0)+')',nmBd((tbL>=tb0?'▲ ':'▼ ')+nmF(Math.abs(tbL/tb0-1)*100,1)+'%',tbL>=tb0?'b-g':'b-r'))+tbRows+'</div>';
   document.getElementById('namKpi').innerHTML=k;
