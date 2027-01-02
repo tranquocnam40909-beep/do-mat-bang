@@ -1333,6 +1333,7 @@ function tgRender(){
 #t01st .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}#t01st .dh b{font-size:16px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#t01st .dh small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
 #t01st .dh button{flex:0 0 auto;width:40px;height:40px;border-radius:99px;background:var(--thead);text-align:center;font-size:16px;font-weight:700}
 #t01st dialog .ct{padding:12px 16px 14px}
+@media(max-width:899px){#t01st col.b{width:55px}#t01st col.c{width:55px}#t01st th button{min-height:46px;line-height:1.25;font-size:12px}#t01st th button span{display:block}#t01st th:last-child button{text-align:right;padding-right:8px}}   /* 02/01 anh Nam: ten cot 2 dong, khong dinh nhau */
 @media(min-width:900px){
 #t01st .seg{display:none}#t01st .doi{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:11px;align-items:start}#t01st .an{display:block}
 #t01st th u{display:inline}#t01st td i small{display:block}#t01st td{height:50px}#t01st col.b{width:19%}#t01st col.c{width:13%}
@@ -1421,7 +1422,7 @@ function tgRender(){
    .sort(function(a,b){var x=f(a),y=f(b);if(x==null||y==null)return (x==null)-(y==null);return V.tang?x-y:y-x})}
  function bang(){var L=dsST(),d=function(k){return T.st.filter(function(s){return k==='ko'?s.nt&&!s.dat:k==='du'?s.nt&&s.dat===s.nt:!s.nt}).length},
    th=function(k,t){return '<th><button data-sk="'+k+'" class="'+(V.sk===k?'on':'')+'">'+t+(V.sk===k?'<u>'+(V.tang?' ▲':' ▼')+'</u>':'')+'</button></th>'};
-  var h='<table><colgroup><col class="a"><col class="b"><col class="b"><col class="b"><col class="c"></colgroup><thead><tr>'+th('ten','Siêu thị')+th('bk','Bánh kẹo')+th('cs','Chăm sóc')+th('bn','Bia Nước')+th('tot','Thưởng')+'</tr></thead><tbody>';
+  var h='<table><colgroup><col class="a"><col class="b"><col class="b"><col class="b"><col class="c"></colgroup><thead><tr>'+th('ten','Siêu thị')+th('bk','<span>Bánh</span> <span>kẹo</span>')+th('cs','<span>Chăm</span> <span>sóc</span>')+th('bn','<span>Bia</span> <span>Nước</span>')+th('tot','Thưởng')+'</tr></thead><tbody>';
   if(V.loc==='all'&&!V.q)h+='<tr class="tong" data-kv="1"><td>Khu vực</td>'+T.ct.map(function(o){return '<td>'+pt(o.r)+'</td>'}).join('')+'<td>'+tr(T.ts,1)+'</td></tr>';
   L.slice(0,V.tn).forEach(function(s){h+='<tr data-st="'+s.ma+'"><td>'+s.ma+' - '+e(s.ten)+'</td>'+CT.map(function(c){var o=s.c[c.k];return '<td><i class="'+lop(o)+'">'+(o.cho?'chờ':pt(o.r)+'<small>'+(o.them!=null?'+'+nho(o.them)+' → mức '+(o.m+1):o.m>=o.L.length?'cao nhất':o.m?'mức '+o.m:'chưa đạt')+'</small>')+'</i></td>'}).join('')+'<td>'+(s.tot?tr(s.tot,1):'-')+'</td></tr>'});
   h+='</tbody></table>'+(L.length?'':'<div class="rong">Không có siêu thị phù hợp.</div>')+(L.length>V.tn?'<button class="them" data-tn="1">Xem cả '+L.length+' siêu thị</button>':'');
